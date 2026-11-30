@@ -1,65 +1,74 @@
 # R Package Workflow
 
-Version 0.1.0, a first draft under review. A plugin for Claude, ChatGPT/Codex
-and Gemini that keeps a family of R packages on one shared, evolving set of
-conventions: working guidance for people and assistants, review standards, CI
-workflows, and a review gate that needs every push reviewed by the assistants
-that didn't write it.
+**Website:** https://vagishhemmige.github.io/r-package-workflow (the
+conventions, every CI workflow, why a PR waits, and each package's current
+status)
 
-It was built from four packages that already shared these conventions by
-copying, and had drifted: [usRds](https://github.com/VagishHemmige/usRds),
+Version 0.2.0, under development. The conventions that
+[usRds](https://github.com/VagishHemmige/usRds),
 [sRtr](https://github.com/VagishHemmige/sRtr),
 [CDCLocator](https://github.com/VagishHemmige/CDCLocator) and
-[CDCAtlas](https://github.com/VagishHemmige/CDCAtlas). It is for R packages;
-for R analysis projects, see
+[CDCAtlas](https://github.com/VagishHemmige/CDCAtlas) share, kept in one
+place, and a plugin for Claude, ChatGPT/Codex and Gemini that applies them.
+For R analysis projects rather than packages, see
 [r-analysis-workflow](https://github.com/VagishHemmige/r-analysis-workflow).
+
+## How the conventions are kept
+
+- **Rules are decided in the packages**, in their own issues and PRs (the
+  development conventions in [usRds #143](https://github.com/VagishHemmige/usRds/issues/143)).
+  The plugin holds the agreed text.
+- **Each package keeps its own full copy** of every shared file, so the rules
+  are readable in the repository at the commit being reviewed. Nothing points
+  outside the package.
+- **A check compares each package with the plugin**, using a small profile in
+  the package (`.github/r-package-workflow.json`) for what legitimately
+  differs, and a record of the release it adopted, so it can tell a package
+  that is behind from one that has improved on a convention. It also compares
+  the reviews the gate asks for with what the repository's ruleset requires.
+
+See [conventions.md](plugin/references/conventions.md) and
+[sharing.md](plugin/references/sharing.md).
 
 ## Skills
 
 | Skill | Use it to |
 |---|---|
-| `initialize-package` | Create a package to the conventions, or add them to a package that has none |
-| `sync-package` | Compare a package with the shared files and decide, for each difference, whether the package is behind, ahead (an improvement to carry to the plugin), or needs a package-specific region |
-| `review-package` | Review a PR, issue or whole package with the package's own review files, posted in the form the review gate counts |
-| `release-package` | Prepare a release: sync check, NEWS, version, checks, GitHub release, back to development |
-
-## How the shared files work
-
-Each package keeps its own copy of every shared file; the plugin holds the
-canonical version in `plugin/assets/package/`. A file is shared whole
-(`exact`, with marked package-specific regions), by a named block inside a
-package-owned file (`block`: AGENTS.md's working conventions, REVIEWING.md's
-review core), by required lines (`lines`: `.Rbuildignore`, `.gitignore`), or
-only as a starting point (`template`). `plugin/assets/scripts/canonical.json`
-lists them; `sync_check.py` compares a package with them. See
-[sharing.md](plugin/references/sharing.md), and
-[conventions.md](plugin/references/conventions.md) for where each convention
-came from and the decisions still open.
+| `develop-package` | Write or change code, tests or documentation, and open a PR reviewers can act on |
+| `review-package` | Review a PR or issue with the package's own review files, posted under the reviewing assistant's own heading and marker |
+| `audit-package` | Run a commissioned whole-package review |
+| `explain-ci` | Explain a workflow, what blocks a merge, or why a PR is waiting |
+| `manage-conventions` | Check a package, prepare a sync PR, carry an improvement to the others, or set up a new package |
+| `release-package` | Prepare a release |
 
 ## Install
 
 - **Claude Code:** `claude plugin install r-package-workflow --marketplace VagishHemmige/r-package-workflow`
 - **Claude** (web, desktop, Cowork): Customize → Plugins → Add → Add marketplace → Add from a repository, `VagishHemmige/r-package-workflow`.
 - **Codex:** `codex plugin marketplace add VagishHemmige/r-package-workflow`, then `codex plugin add r-package-workflow@r-package-workflow`.
-- **Gemini CLI:** clone this repository and run `gemini extensions install ./plugin` (or `gemini extensions link ./plugin`).
-- **ChatGPT:** Plugin Creator, pointed at this repository.
+- **ChatGPT:** Plugin Creator, pointed at the `plugin/` folder of this repository.
+- **Gemini CLI:** clone this repository and run `gemini extensions install ./plugin`.
 
-None of these routes has been tested with this plugin yet. The same routes
-work for [figure-design](https://github.com/VagishHemmige/figure-design).
+None of these routes has been tested with this plugin yet; they work for
+[figure-design](https://github.com/VagishHemmige/figure-design), which has the
+same layout.
 
 ## Layout
 
 | Path | What it is |
 |---|---|
-| `plugin/` | The plugin, the only folder an install copies: four skills, shared `references/` and `assets/`, and a manifest for each app (`plugin.json`, `.codex-plugin/plugin.json`, `.claude-plugin/plugin.json`, `gemini-extension.json`) |
+| `plugin/` | The plugin, the only folder an install copies: six skills, shared `references/` and `assets/`, and a manifest for each app (`plugin.json`, `.codex-plugin/plugin.json`, `.claude-plugin/plugin.json`, `gemini-extension.json`) |
+| `plugin/assets/package/` | The canonical shared files, as a package holds them |
+| `plugin/assets/scripts/` | `canonical.json` (the list of shared files and per-package values) and `sync_check.py` (the check) |
+| `packages/` | The member packages, and a draft profile for each until it adopts |
+| `site/` | The website; `site/scripts/build_data.py` generates its CI and status pages from the files above |
 | `.claude-plugin/marketplace.json`, `.agents/plugins/marketplace.json` | Marketplace files pointing Claude and Codex at `plugin/` |
-| `build_skills.py` | Copies the shared files each skill uses into the skill's folder, since ChatGPT packages only a skill's own folder. Edit `plugin/references/` and `plugin/assets/`, never the copies |
-| `check_links.py` | Checks links, manifests and that the copies are current |
-| `.github/` | Plugin CI: manifest versions, links and copies, and tests of `sync_check.py` |
+| `build_skills.py`, `check_links.py` | Copy the shared files each skill uses into its folder (ChatGPT packages only a skill's own folder), and check links, manifests and copies |
+| `.github/` | The plugin's CI (manifests, links, copies, tests of the check, a site render) and the website's publishing |
 
 After changing a `SKILL.md`, `references/` or `assets/`, run
 `python3 build_skills.py` and commit the copies. When the version changes,
-change it in all four manifests.
+change it in the four manifests and in `canonical.json`'s `release`.
 
 ## License
 

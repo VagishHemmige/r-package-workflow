@@ -1,0 +1,13 @@
+^\.Rproj\.user$
+^{{Package}}\.Rproj$
+^README\.Rmd$
+^LICENSE\.md$
+^_pkgdown\.yml$
+^docs$
+^pkgdown$
+^\.github$
+^AGENTS\.md$
+^REVIEWING\.md$
+^PR_REVIEW\.md$
+^ISSUE_REVIEW\.md$
+^PACKAGE_REVIEW\.md$

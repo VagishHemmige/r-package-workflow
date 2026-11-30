@@ -1,0 +1,37 @@
+---
+title: "R Package Workflow"
+---
+
+*Written for version 0.2.0.*
+
+The conventions that usRds, sRtr, CDCLocator and CDCAtlas share, in one
+place: how code is written and tested, how pull requests are reviewed, which
+GitHub Actions run, and what actually blocks a merge. And a plugin for
+Claude, ChatGPT/Codex and Gemini that applies them.
+
+**Start with [Package status](packages.qmd)**: each package's shared files
+compared with the plugin's, and the reviews its gate asks for compared with
+those its settings require. It is rebuilt every week.
+
+## What's here
+
+- **[The conventions](conventions.qmd)**: what the packages share, where each
+  rule was decided, and what each package keeps for itself.
+- **[CI workflows](ci/index.qmd)**: every shared workflow, what starts it,
+  what it checks and what it needs, generated from the workflows themselves.
+- **[Why is my PR waiting?](ci/waiting.qmd)**: the usual reasons, and what to
+  do about each.
+- **[Changing a convention](evolving.qmd)**: how a change made in one package
+  reaches the others.
+
+## How the conventions are kept
+
+Each package keeps its own full copy of every shared file, so the rules are
+always readable in the repository at the commit being reviewed; nothing
+points outside the package. The plugin holds the canonical copy, and a check
+compares each package with it. The rules themselves are decided in the
+packages' own issues, starting with
+[usRds #143](https://github.com/VagishHemmige/usRds/issues/143).
+
+The plugin guides an assistant; it doesn't decide anything. Review what it
+produces as you would a new collaborator's work.

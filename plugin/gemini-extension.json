@@ -1,5 +1,5 @@
 {
   "name": "r-package-workflow",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Create, sync, review and release R packages to one shared set of conventions: AGENTS.md, review standards, CI workflows and a three-assistant review gate."
 }

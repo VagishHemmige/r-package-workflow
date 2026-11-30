@@ -1,0 +1,9 @@
+---
+title: "Changing a convention"
+---
+
+*Written for version 0.2.0. This page is the plugin's
+[sharing.md](https://github.com/VagishHemmige/r-package-workflow/blob/main/plugin/references/sharing.md),
+included when the site is built.*
+
+{{< include _generated/ref-sharing.md >}}

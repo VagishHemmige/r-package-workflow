@@ -1,0 +1,25 @@
+{
+  "_comment": "The packages that use r-package-workflow. The website's package pages and the weekly status run read this list. Each package's draft profile is packages/<name>.json; once a package adopts the plugin, its own .github/r-package-workflow.json is the source and these drafts are deleted.",
+  "packages": [
+    {
+      "name": "usRds",
+      "repo": "VagishHemmige/usRds",
+      "branch": "master"
+    },
+    {
+      "name": "sRtr",
+      "repo": "VagishHemmige/sRtr",
+      "branch": "master"
+    },
+    {
+      "name": "CDCLocator",
+      "repo": "VagishHemmige/CDCLocator",
+      "branch": "master"
+    },
+    {
+      "name": "CDCAtlas",
+      "repo": "VagishHemmige/CDCAtlas",
+      "branch": "master"
+    }
+  ]
+}

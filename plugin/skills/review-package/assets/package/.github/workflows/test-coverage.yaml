@@ -1,10 +1,7 @@
 # Workflow derived from https://github.com/r-lib/actions/tree/v2/examples
 # Reports line coverage in the job summary (Actions tab -> run -> Summary).
 # Report only: it does not upload to an outside service and never fails on a
-# low number.
-# >>> package-specific (sync-package skips this block)
-# Tests that need real data or live services skip here.
-# <<< package-specific
+# low number. {{coverage_note}}
 on:
   push:
     branches: [main, master]

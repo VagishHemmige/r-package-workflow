@@ -1,0 +1,18 @@
+{
+  "values": {
+    "formatter": "none",
+    "assistant_files": "no",
+    "live_env": "SRTR_LIVE_TESTS",
+    "ci_note": "# No SRTR data is available on CI: SRTR_LIVE_TESTS and SRTR_WD are not set,\n# so tests that need real SAF files must skip.",
+    "coverage_note": "Tests that need real SRTR files skip here.",
+    "coverage_script_note": "# No SRTR data on CI, so tests needing real SAFs skip and their code shows as\n# uncovered.",
+    "coverage_summary": "Tests needing real SRTR files skip on CI, so their code counts as uncovered.",
+    "review_gate": [
+      "ChatGPT review",
+      "Gemini review",
+      "Claude review"
+    ]
+  },
+  "adopted": {},
+  "exceptions": []
+}

@@ -6,8 +6,6 @@
 ^docs$
 ^pkgdown$
 ^\.github$
-^\.claude$
-^air\.toml$
 ^AGENTS\.md$
 ^REVIEWING\.md$
 ^PR_REVIEW\.md$

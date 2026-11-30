@@ -9,7 +9,7 @@ skills/<skill>/assets/...). Links in SKILL.md point inside the skill
 
 A skill reaches a file when its SKILL.md links to it, or a reached Markdown
 file links to it. A link to a folder brings the whole folder (as
-initialize-package does with assets/package/, since a package is set up from
+manage-conventions does with assets/package/, since a package is set up from
 all of it). Links inside assets/package/ point within a future package, so they
 are not followed.
 

@@ -1,0 +1,18 @@
+{
+  "values": {
+    "formatter": "none",
+    "assistant_files": "no",
+    "live_env": "USRDS_LIVE_TESTS",
+    "ci_note": "# No USRDS data is available on CI: USRDS_LIVE_TESTS and USRDS_WD are not set,\n# so tests that need real USRDS files must skip.",
+    "coverage_note": "Tests that need real USRDS files skip here.",
+    "coverage_script_note": "# No USRDS data on CI, so tests needing real USRDS files skip and their code shows as\n# uncovered.",
+    "coverage_summary": "Tests needing real USRDS files skip on CI, so their code counts as uncovered.",
+    "review_gate": [
+      "ChatGPT review",
+      "Gemini review",
+      "Claude review"
+    ]
+  },
+  "adopted": {},
+  "exceptions": []
+}

@@ -73,7 +73,7 @@
 #
 # Known limitation: a commit status belongs to the commit, not the pull
 # request. If two open pull requests share the same head commit, a review on
-# one can set the status the other shows. This is rare here (it needs
+# one can set the status the other shows (VagishHemmige/usRds#139). This is rare here (it needs
 # two PRs from the same branch or identical heads); until it is handled, check
 # such PRs by hand.
 on:

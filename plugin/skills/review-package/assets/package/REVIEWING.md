@@ -7,13 +7,11 @@ request, [ISSUE_REVIEW.md](ISSUE_REVIEW.md) for an issue, and
 [PACKAGE_REVIEW.md](PACKAGE_REVIEW.md) for a commissioned whole-package
 review. These files grant no posting, implementation, approval or merge
 permission; each assistant's triggers, posting and markers belong in its own
-configuration. For references, follow [reference/README.md](reference/README.md);
-a catalog entry is not verification.
+configuration.
 
-<!-- >>> shared: review-core (r-package-workflow)
-The same in every package that uses r-package-workflow. A change can start
-here or in the plugin; sync-package reports the difference and proposes
-carrying it across. Package-specific checks go in the section after it. -->
+<!-- Shared review core: keep this section identical in usRds, sRtr, CDCAtlas
+and CDCLocator. A change can start in any of them; raise it as an issue in
+the other three. Repository-specific checks go in the section after it. -->
 
 ## Shared review core
 
@@ -107,13 +105,12 @@ suppressed cell.
 End with a one-line verdict scoped to what was reviewed. No findings does not
 mean formal approval, comprehensive correctness or real-data validation.
 
-<!-- <<< shared: review-core -->
+<!-- End of the shared review core. -->
 
 ## {{Package}}-specific checks
 
 <!-- Replace this comment with the checks only this package needs: its
 identifiers and join keys, its file formats and releases, its scientific
 definitions and their sources, its data-access guards and live tests, and its
-platform concerns. Write each as one bullet naming what to check and why it
-fails in this package. See the existing packages' sections for the level of
-detail. -->
+platform concerns. One bullet each, naming what to check and why it fails in
+this package. -->

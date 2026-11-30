@@ -8,6 +8,7 @@ Fails (exit 1) when:
   - the two marketplace files don't list a plugin by that name, or
   - a marketplace entry's source folder isn't plugin/, or
   - plugin/LICENSE differs from the root LICENSE, or
+  - canonical.json's release differs from the manifests' version, or
   - a site page says it was written for a version newer than the plugin.
 Warns (exit 0) when a site page was written for an older version, so pages
 that haven't changed since an earlier release don't block a pull request.
@@ -63,6 +64,11 @@ def main():
             source_path = source.get("path") if isinstance(source, dict) else source
             if not isinstance(source_path, str) or (ROOT / source_path).resolve() != PLUGIN_DIR:
                 errors.append(f"{rel} points '{name}' at {source_path!r}, not ./plugin")
+
+    canonical = json.loads((PLUGIN_DIR / "assets" / "scripts" / "canonical.json").read_text(encoding="utf-8"))
+    if canonical.get("release") != version:
+        errors.append(f"plugin/assets/scripts/canonical.json has release {canonical.get('release')}, "
+                      f"but the manifests say {version}; packages record this release when they adopt")
 
     if (ROOT / "LICENSE").read_bytes() != (PLUGIN_DIR / "LICENSE").read_bytes():
         errors.append("plugin/LICENSE differs from LICENSE; installs must carry the same license")

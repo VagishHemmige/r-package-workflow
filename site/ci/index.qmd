@@ -1,0 +1,16 @@
+---
+title: "CI workflows"
+---
+
+*Written for version 0.2.0.* Every workflow the packages share, generated
+from the plugin's copies when the site is built. A workflow only blocks a
+merge if the package's ruleset requires the check names it publishes; see
+[Merge requirements](settings.qmd) and [Package status](../packages.qmd) for
+what each package actually requires.
+
+Workflows that only one package runs (sRtr's data guard, dictionary and
+regeneration workflows, usRds's tools check, CDCAtlas's data-raw check,
+CDCLocator's and CDCAtlas's live tests, and each package's pkgdown build) are
+listed in that package's own `.github/workflows/`.
+
+{{< include ../_generated/ci-workflows.md >}}

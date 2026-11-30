@@ -3,14 +3,17 @@
 #
 # Comment `/document` on a pull request to regenerate man/, NAMESPACE and
 # DESCRIPTION's RoxygenNote with the current roxygen2, committed to the PR branch.
-# Only the repository owner or members can trigger it. It runs the PR's code,
-# so use it only on PRs you trust.
+# Only the repository owner or members can trigger it, and it runs only on an
+# open pull request from this repository: it runs the PR's code, so use it only
+# on PRs you trust.
 # GitHub runs comment-triggered workflows from the default branch, so this
 # works only after it is merged to {{default_branch}}.
-# The commit it pushes uses GITHUB_TOKEN, which does not start other
-# workflows. Re-run the PR's checks afterwards: open the PR's Checks tab and
-# choose "Approve workflows to run" if shown, or run R-CMD-check.yaml and
-# document-check.yaml from the Actions tab on the PR branch.
+# The commit it pushes uses GITHUB_TOKEN, so GitHub does not run the PR's
+# checks on it automatically: they can show as waiting ("action_required").
+# Review automations that respond to comments still run. Re-run the checks
+# afterwards: open the PR's Checks tab and choose "Approve workflows to run" if
+# shown, or run R-CMD-check.yaml and document-check.yaml from the Actions tab on
+# the PR branch.
 on:
   issue_comment:
     types: [created]
@@ -29,6 +32,19 @@ jobs:
     permissions:
       contents: write
     steps:
+      # Before any of the pull request's code runs: refuse closed pull requests
+      # and pull requests from forks, whose authors can push to their branch.
+      - name: Check the pull request is open and from this repository
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          info="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq '.state + " " + .head.repo.full_name')"
+          if [ "$info" != "open $GITHUB_REPOSITORY" ]; then
+            echo "::error::/document runs only on an open pull request from $GITHUB_REPOSITORY (found: $info)."
+            exit 1
+          fi
+
       - uses: actions/checkout@v7
 
       - uses: r-lib/actions/pr-fetch@v2
@@ -56,8 +72,3 @@ jobs:
       - uses: r-lib/actions/pr-push@v2
         with:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
-
-# >>> package-specific (sync-package skips this block)
-# Commands only this package needs (for example /render) go here, as further
-# jobs. Copy the open-PR and same-repository check from CDCAtlas's /render.
-# <<< package-specific

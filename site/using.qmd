@@ -1,0 +1,21 @@
+---
+title: "Using the skills"
+---
+
+*Written for version 0.2.0.*
+
+Ask in plain words; the assistant picks the skill. Each skill reads the
+package's own files first, so it follows the rules in force in that package.
+
+| Skill | Use it to | For example |
+|---|---|---|
+| `develop-package` | Write or change code, tests or documentation, and open a PR reviewers can act on | "Fix the date bug in `establish_dx_date()` in usRds." |
+| `review-package` | Review a PR or issue with the package's review files, posted under the reviewing assistant's own heading and marker | "Review CDCAtlas PR #194." |
+| `audit-package` | Run a commissioned whole-package review | "I'm commissioning a full review of sRtr." |
+| `explain-ci` | Explain a workflow, what blocks a merge, or why a PR is waiting | "Why is CDCLocator PR #24 still pending?" |
+| `manage-conventions` | Check a package against the shared files, prepare a sync PR, carry an improvement to the others, or set up a new package | "Is sRtr up to date with our conventions?" |
+| `release-package` | Prepare a release | "Get usRds ready for 0.2.0." |
+
+None of them pushes, posts, merges or changes repository settings without
+your say-so for that action. Settings (rulesets, Actions policies, secrets)
+stay yours: the skills say what to change and why.

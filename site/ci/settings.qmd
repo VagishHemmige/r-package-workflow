@@ -1,0 +1,9 @@
+---
+title: "Merge requirements"
+---
+
+*Written for version 0.2.0. From the plugin's
+[ci.md](https://github.com/VagishHemmige/r-package-workflow/blob/main/plugin/references/ci.md);
+each package's current settings are on [Package status](../packages.qmd).*
+
+{{< include ../_generated/ref-ci.md >}}

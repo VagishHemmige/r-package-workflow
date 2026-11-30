@@ -6,7 +6,3 @@
 .quarto
 .Renviron
 .env
-inst/doc
-/doc/
-/docs/
-/Meta/

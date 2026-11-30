@@ -1,10 +1,6 @@
 # Runs the test suite under covr and writes a per-file coverage table to the
 # GitHub job summary. Coverage is reported only; it never fails the build.
-
-# >>> package-specific (sync-package skips this block)
-# Says why some code shows as uncovered on CI.
-skip_note <- "Tests needing real data or live services skip on CI, so their code counts as uncovered."
-# <<< package-specific
+{{coverage_script_note}}
 
 cov <- covr::package_coverage(quiet = FALSE)
 print(cov)
@@ -21,7 +17,7 @@ fmt <- function(x) sprintf("%.1f%%", 100 * x)
 table_lines <- c(
   sprintf("## Test coverage: %s of lines", fmt(covr::percent_coverage(cov) / 100)),
   "",
-  skip_note,
+  "{{coverage_summary}}",
   "",
   "| File | Lines covered |",
   "|---|---:|",

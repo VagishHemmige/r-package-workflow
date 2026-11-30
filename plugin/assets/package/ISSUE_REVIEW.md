@@ -4,9 +4,9 @@ Apply [REVIEWING.md](REVIEWING.md) first; this file adds what only an issue
 review needs. An issue has no diff, so [PR_REVIEW.md](PR_REVIEW.md) does not
 apply.
 
-<!-- Shared by every package that uses r-package-workflow, apart from the
-package name in the title. A change can start here or in the plugin;
-sync-package reports the difference and proposes carrying it across. -->
+<!-- Shared review core: keep this file identical in {{Package}}, sRtr, CDCAtlas
+and CDCLocator, apart from the package name in the title. A change can start
+in any of them; raise it as an issue in the other three. -->
 
 ## Issue reviews
 

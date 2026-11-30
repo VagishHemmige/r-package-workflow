@@ -19,17 +19,20 @@ say which user-facing changes NEWS records as breaking.
 
 ## 2. Check the conventions are current
 
-Run sync-package. A release should not ship with the package behind the
-shared review files or CI; an **ahead** difference should be carried to the
-plugin first or explicitly left for later. Check that the branch ruleset and
-the Actions event policy are in place ([ci.md](references/ci.md)).
+Check the package against the shared files and its ruleset (the
+manage-conventions skill, `sync_check.py --github`). A release should not
+ship with the package behind the shared review files or CI; an **ahead**
+difference should be carried to the plugin first, recorded as an exception,
+or explicitly left for later. Check that the ruleset and the Actions event
+policy are in place ([ci.md](references/ci.md)).
 
 ## 3. Prepare, on a release branch
 
 1. **NEWS.md**: change the heading from `(development version)` or
    `x.y.z.9000` to the release version. Check each bullet against the
    conventions in AGENTS.md (function name early, issue in parentheses, one
-   bullet per user-facing change). Group into "Breaking changes", "New
+   bullet per user-facing change, no separate bullet for a fix to
+   unreleased code, no issue numbers outside NEWS). Group into "Breaking changes", "New
    features" and "Bug fixes" if the list is long. Propose rewording as a diff;
    don't rewrite silently.
 2. **Version**: `usethis::use_version("minor")` (or `patch`, `major`), which
@@ -40,7 +43,7 @@ the Actions event policy are in place ([ci.md](references/ci.md)).
    `pkgdown::check_pkgdown()`.
 4. **CITATION.cff and inst/CITATION**, where the package has them: the
    version and date.
-5. **Checks**, in a fresh process with `PKG_LIVE_TESTS` unset:
+5. **Checks**, in a fresh process with the live-test variables unset:
    `devtools::check()`, `urlchecker::url_check()`, and
    `devtools::spell_check()` when the package has `inst/WORDLIST`. Report
    each result.

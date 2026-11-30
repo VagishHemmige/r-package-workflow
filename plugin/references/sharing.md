@@ -1,71 +1,102 @@
 # How shared files work
 
-Every package keeps its own copy of each shared file, so a package can be
-read, built and checked on its own. The plugin holds the canonical version.
-[sync_check.py](../assets/scripts/sync_check.py) compares the two;
-[canonical.json](../assets/scripts/canonical.json) lists every shared file and
-how it is compared.
+Every package keeps its own full copy of each shared file: the rules an
+assistant or reviewer follows are always readable in the repository, at the
+commit being reviewed. The plugin holds the canonical copy and a check that
+compares the two. Nothing in a package points outside it.
+
+The list of shared files is
+[canonical.json](../assets/scripts/canonical.json); the canonical files are in
+[assets/package/](../assets/package/); the check is
+[sync_check.py](../assets/scripts/sync_check.py).
 
 ## Four ways a file is shared
 
-- **exact**: the whole file is the same in every package, apart from the
-  package name and other placeholders. A workflow or script can hold one or
-  more package-specific regions, which are not compared:
+- **exact**: the whole file is the same in every package, once the package's
+  values are filled in (its name, default branch, and the values in its
+  profile).
+- **block**: only a marked section is shared, using the markers the packages
+  already have. AGENTS.md shares the section between
+  `<!-- Shared development conventions: ...` and
+  `<!-- End of shared development conventions. -->`; REVIEWING.md shares the
+  one between `<!-- Shared review core: ...` and
+  `<!-- End of the shared review core. -->`.
+- **lines**: each listed line must be present in `.Rbuildignore` or
+  `.gitignore`; other lines are the package's own.
+- **template**: created once for a new package, then the package's own
+  (`PACKAGE_REVIEW.md`, the live-test helper).
 
-  ```
-  # >>> package-specific (sync-package skips this block)
-  # Offline tests only: USRDS_LIVE_TESTS is not set here ...
-  # <<< package-specific
-  ```
+Some files apply only to some packages: Air's files only where the profile
+says `"formatter": "air"`, `.claude/` only where `"assistant_files": "yes"`.
 
-- **block**: only a named block of a Markdown file is shared; the rest belongs
-  to the package. `AGENTS.md` shares `working-conventions` and `REVIEWING.md`
-  shares `review-core`:
+## The profile
 
-  ```
-  <!-- >>> shared: review-core (r-package-workflow)
-  ... -->
-  ## Shared review core
-  ...
-  <!-- <<< shared: review-core -->
-  ```
+Each package has `.github/r-package-workflow.json`:
 
-  REVIEWING.md files written before the plugin, which use `## Shared review
-  core` and `<!-- End of the shared review core. -->`, are still recognized.
-  sync-package replaces those with the new markers on the first sync.
+```json
+{
+  "release": "0.2.0",
+  "values": {
+    "formatter": "air",
+    "live_env": "CDC_LOCATOR_LIVE_TESTS",
+    "air_suggest_level": "error",
+    "ci_note": "# Offline tests only: CDC_LOCATOR_LIVE_TESTS is not set here, ..."
+  },
+  "adopted": {"PR_REVIEW.md": "<sha256>", "...": "..."},
+  "exceptions": [
+    {"path": ".github/workflows/pr-commands.yaml",
+     "reason": "adds /render for the README and pipeline diagram",
+     "decision": "https://github.com/VagishHemmige/CDCAtlas/pull/..."}
+  ]
+}
+```
 
-- **lines**: each listed line must be present; others may be added
-  (`.Rbuildignore`, `.gitignore`).
+- **values** fill the parts of shared files that differ by package. Every
+  value and its default is listed in canonical.json; the defaults suit a new
+  package.
+- **release** and **adopted** record which plugin release the package last
+  took, with a hash of the plugin's text for each shared file or section at
+  that release. `sync_check.py PACKAGE --record PATH` writes them for every
+  file currently in sync.
+- **exceptions** are local differences the maintainer has accepted, each with
+  its reason and where it was decided.
 
-- **template**: created once by initialize-package, then owned by the package
-  and never compared (`PACKAGE_REVIEW.md`, `helper-live.R`).
+Until a package adopts the plugin, its draft profile is in this repository's
+`packages/` folder; `--profile packages/NAME.json` uses it.
 
-## Placeholders
+## What the check reports
 
-`{{Package}}` (the name in DESCRIPTION), `{{pkg}}` (lower case), `{{PKG}}`
-(upper case, for environment variables such as `{{PKG}}_LIVE_TESTS`),
-`{{owner}}` (the GitHub owner, from DESCRIPTION's URL), `{{default_branch}}`
-and `{{date}}`. Only these exact names are replaced, so GitHub's
-`${{ ... }}` expressions in workflows are never touched.
+For each shared file or section, comparing the package's text, the plugin's
+text, and the hash the package recorded when it adopted:
 
-## When a package and the plugin differ
+| Status | Meaning | What to do |
+|---|---|---|
+| in sync | Same as the plugin | Nothing |
+| behind | Unchanged since adoption; the plugin has moved on | Bring the plugin's version in |
+| ahead | Changed in the package; the plugin hasn't moved | Carry it to the plugin, or record an exception |
+| conflict | Both changed since adoption | Settle by hand with the maintainer |
+| differs (not adopted) | No adoption record | Read the file's history in both repositories to tell which way |
+| exception | A recorded local difference | Nothing, unless the reason no longer holds |
+| missing, missing lines, no shared section | Not there | Add it |
 
-A difference has a direction, and the script can't tell which:
+`--strict` exits with an error for anything but in sync, behind, exception
+and the package's own templates, for use in a package's CI once it has
+adopted. `--github` adds a read-only comparison of the review statuses the
+gate emits with those the default branch's ruleset requires.
 
-- **The package is behind**: the plugin has a newer convention. Bring the
-  plugin's version into the package with a pull request.
-- **The package is ahead**: someone improved the convention in this package.
-  Carry the change into the plugin, then to every other package. This is how
-  conventions evolve; the improvement is not lost by syncing over it.
-- **The package needs something different**: move it into a package-specific
-  region (exact files) or outside the shared block (block files). If no
-  region fits, the plugin needs one; change the plugin.
+## How a change travels
 
-Evidence for the direction: the git history of the file in both repositories
-(which changed last, and in which PR), whether the change appears in any other
-package, and the commit message or PR that introduced it. When it is unclear,
-ask the maintainer and show the diff.
+The packages already agreed the process (usRds #143): a change can start in
+any repository, and is raised as an issue in the other three. The plugin
+adds one step in the middle and records the result:
 
-A change to the plugin's canonical files is a change to every package. Make it
-in the plugin repository first, by pull request, with a new plugin version;
-then sync each package. Record the reason in [conventions.md](conventions.md).
+1. **Start anywhere.** Try the change in one package, in a PR there.
+2. **Carry it to the plugin.** A PR in this repository changes the canonical
+   file, records the reason in [conventions.md](conventions.md), and bumps the
+   release in canonical.json and the four manifests.
+3. **Sync each package.** One PR per package brings the new release in and
+   updates its profile's `release` and `adopted` hashes. Link the port issues
+   so their discussion isn't restarted.
+
+A change to a canonical file changes every package; don't carry one across
+on one package's evidence alone without the maintainer seeing it.

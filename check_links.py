@@ -90,7 +90,8 @@ for d, _, files in os.walk(SITE):
 
 os.chdir(PLUGIN)
 for d, _, files in os.walk("."):
-    if "/assets/package" in d:
+    parts = os.path.normpath(d).split(os.sep)
+    if any(a == "assets" and b == "package" for a, b in zip(parts, parts[1:])):
         continue
     for f in files:
         if not f.endswith(".md"):
