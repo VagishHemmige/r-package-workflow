@@ -1,0 +1,26 @@
+{
+  "name": "r-package-workflow",
+  "version": "0.1.0",
+  "description": "Create, sync, review and release R packages to one shared set of conventions: AGENTS.md, review standards, CI workflows and a three-assistant review gate.",
+  "author": {
+    "name": "Vagish Hemmige",
+    "email": "vagish.hemmige@gmail.com"
+  },
+  "keywords": [
+    "R",
+    "R packages",
+    "CI",
+    "GitHub Actions",
+    "code review"
+  ],
+  "skills": "./skills",
+  "interface": {
+    "capabilities": [],
+    "category": "Productivity",
+    "defaultPrompt": "Check usRds against our package conventions.",
+    "developerName": "Vagish Hemmige",
+    "displayName": "R Package Workflow",
+    "longDescription": "Keeps a family of R packages on one set of evolving conventions. Creates new packages from shared templates; compares an existing package with the canonical AGENTS.md conventions, review files, GitHub Actions workflows and review gate, and says whether each difference means the package is behind or has improved on the convention; runs reviews to the shared review core; and prepares releases.",
+    "shortDescription": "Shared conventions for R packages"
+  }
+}
