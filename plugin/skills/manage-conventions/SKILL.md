@@ -6,10 +6,14 @@ description: Keep usRds, sRtr, CDCLocator, CDCAtlas and new R packages on one sh
 # Manage the shared conventions
 
 Each package keeps its own full copy of the shared files; the plugin holds
-the canonical copy. Read [sharing.md](references/sharing.md) first (the four
+the canonical copy. Read [sharing.md](../../references/sharing.md) first (the four
 ways a file is shared, the profile, what each status means, and how a change
-travels) and [conventions.md](references/conventions.md) (what was decided,
+travels) and [conventions.md](../../references/conventions.md) (what was decided,
 where, and what each package keeps for itself).
+
+*The shared files linked below are in the plugin's `references/` and `assets/`
+folders. If a link doesn't open in your app, read the same file at
+https://github.com/VagishHemmige/r-package-workflow/tree/main/plugin.*
 
 Nothing here is pushed, posted, or changed in repository settings without
 the maintainer's permission for that action.
@@ -19,13 +23,16 @@ the maintainer's permission for that action.
 In an isolated clone of the package:
 
 ```sh
-python3 <this skill>/assets/scripts/sync_check.py PATH/TO/PACKAGE --github > report.md
+python3 <plugin>/assets/scripts/sync_check.py PATH/TO/PACKAGE --github > report.md
 ```
 
-[sync_check.py](assets/scripts/sync_check.py) reads the package's profile
+`<plugin>` is the installed plugin's folder, two levels above this skill's
+`SKILL.md`, or `plugin/` in a clone of the repository.
+
+[sync_check.py](../../assets/scripts/sync_check.py) reads the package's profile
 (`.github/r-package-workflow.json`) and compares it with the files listed in
-[canonical.json](assets/scripts/canonical.json), whose canonical copies are
-in [assets/package/](assets/package/). A package that hasn't adopted yet has
+[canonical.json](../../assets/scripts/canonical.json), with the canonical files
+in [assets/package/](../../assets/package/). A package that hasn't adopted yet has
 a draft profile in the plugin repository's `packages/` folder: pass it with
 `--profile`. `--github` reads the default branch's ruleset (read-only, needs
 `gh`). Only Python 3 is needed.
@@ -85,7 +92,7 @@ The PR body carries `<!-- pr-author: ... -->` for the assistant writing it.
 2. Record what changed, why, and where it started in
    `plugin/references/conventions.md`.
 3. Bump `release` in canonical.json and the version in the four plugin
-   manifests; run `python3 build_skills.py`, `python3 check_links.py` and
+   manifests; run `python3 check_links.py` and
    the tests in `.github/scripts/`.
 4. After the maintainer merges it, prepare a sync PR in each package.
 
@@ -115,6 +122,6 @@ maintainer's agreement, not on one package's evidence alone.
    `node .github/gate-tests/mutate.mjs`). Then run the check with `--strict`
    and `--record` the profile.
 6. Give the maintainer the settings checklist from
-   [ci.md](references/ci.md): the ruleset (a PR before merging; the review
+   [ci.md](../../references/ci.md): the ruleset (a PR before merging; the review
    statuses; any CI checks they want required), the Actions event policy for
    `pull_request_target`, GitHub Pages, and secrets.

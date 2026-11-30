@@ -10,10 +10,14 @@ from evidence: the workflow files at the relevant revision, the ruleset that
 decides what blocks a merge, and the PR's actual statuses and runs. It reads;
 it changes nothing.
 
-Background for every answer: [ci.md](references/ci.md) (principles, the
+*The shared files linked below are in the plugin's `references/` and `assets/`
+folders. If a link doesn't open in your app, read the same file at
+https://github.com/VagishHemmige/r-package-workflow/tree/main/plugin.*
+
+Background for every answer: [ci.md](../../references/ci.md) (principles, the
 review gate's headings and markers, the 2 December 2026 policy, and a
 table of why PRs wait), and the `ci` entries of
-[canonical.json](assets/scripts/canonical.json) (what each shared workflow
+[canonical.json](../../assets/scripts/canonical.json) (what each shared workflow
 does, what starts it, what it needs).
 
 ## "What does this workflow do?"
@@ -37,7 +41,7 @@ Gather, for the PR's current head SHA, in this order:
    status is pending.
 4. Recent runs of the gate: `gh api "repos/OWNER/REPO/actions/runs?head_sha=SHA"`.
 
-Then match what you see against the table in [ci.md](references/ci.md) and
+Then match what you see against the table in [ci.md](../../references/ci.md) and
 answer with: what is waiting, why, the evidence (names, SHAs, run links), and
 the one next action. Separate what is required from what is merely pending
 or failing: a failing check that isn't required doesn't block the merge.
@@ -45,11 +49,14 @@ or failing: a failing check that isn't required doesn't block the merge.
 ## "Is this package's CI what we agreed?"
 
 ```sh
-python3 <this skill>/assets/scripts/sync_check.py PATH/TO/PACKAGE --github
+python3 <plugin>/assets/scripts/sync_check.py PATH/TO/PACKAGE --github
 ```
 
-([sync_check.py](assets/scripts/sync_check.py), with the plugin's copies in
-[assets/package/](assets/package/); add `--profile` with the
+`<plugin>` is the installed plugin's folder, two levels above this skill's
+`SKILL.md`, or `plugin/` in a clone of the repository.
+
+([sync_check.py](../../assets/scripts/sync_check.py), with the canonical files in
+[assets/package/](../../assets/package/); add `--profile` with the
 package's draft profile from the plugin repository's `packages/` folder if
 the package has none yet.) It reports each shared workflow as in sync,
 behind, ahead or differing, and compares the review statuses the gate sets

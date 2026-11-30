@@ -10,6 +10,10 @@ at the commit being reviewed. Routine reviews load little else: no standing
 skills, no whole-package protocol (usRds #140 found that loading them on
 every review made reviews slow).
 
+*The shared files linked below are in the plugin's `references/` and `assets/`
+folders. If a link doesn't open in your app, read the same file at
+https://github.com/VagishHemmige/r-package-workflow/tree/main/plugin.*
+
 ## 1. Know who is reviewing
 
 Before anything else, settle which assistant you are, because the review
@@ -38,9 +42,9 @@ that changes these files is reviewed under the existing ones.
 
 If one is missing (CDCLocator had no PR_REVIEW.md or ISSUE_REVIEW.md on 30
 November 2026), use the plugin's copy
-([REVIEWING.md](assets/package/REVIEWING.md),
-[PR_REVIEW.md](assets/package/PR_REVIEW.md),
-[ISSUE_REVIEW.md](assets/package/ISSUE_REVIEW.md)), say so on the scope line,
+([REVIEWING.md](../../assets/package/REVIEWING.md),
+[PR_REVIEW.md](../../assets/package/PR_REVIEW.md),
+[ISSUE_REVIEW.md](../../assets/package/ISSUE_REVIEW.md)), say so on the scope line,
 and note the gap.
 
 ## 3. Review
@@ -78,5 +82,5 @@ head, reconciles earlier findings, and needs its own marker for the new head.
 
 If it changes a file listed in the plugin's `canonical.json`, say whether the change
 belongs in all the packages (carry it to the plugin, see
-[sharing.md](references/sharing.md)) or only in this one (record it as an
+[sharing.md](../../references/sharing.md)) or only in this one (record it as an
 exception in the package's profile).

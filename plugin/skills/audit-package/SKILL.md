@@ -9,6 +9,10 @@ A whole-package review is rare, slow and thorough, so it is kept apart from
 routine reviews: nothing here loads unless the maintainer commissions one.
 Its presence in a package does not start a review or widen any permission.
 
+*The shared files linked below are in the plugin's `references/` and `assets/`
+folders. If a link doesn't open in your app, read the same file at
+https://github.com/VagishHemmige/r-package-workflow/tree/main/plugin.*
+
 ## 1. Confirm the commission
 
 Ask the maintainer, if they haven't said: the package and commit to freeze,
@@ -25,7 +29,7 @@ reads, and the order of the work. It is the authority; this skill only adds
 what the protocols share.
 
 If the package has none, use the outline in
-[PACKAGE_REVIEW.md](assets/package/PACKAGE_REVIEW.md), say so, and ask the
+[PACKAGE_REVIEW.md](../../assets/package/PACKAGE_REVIEW.md), say so, and ask the
 maintainer for the roles before starting.
 
 ## 3. What every whole-package review does

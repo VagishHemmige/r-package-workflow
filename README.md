@@ -57,18 +57,19 @@ same layout.
 
 | Path | What it is |
 |---|---|
-| `plugin/` | The plugin, the only folder an install copies: six skills, shared `references/` and `assets/`, and a manifest for each app (`plugin.json`, `.codex-plugin/plugin.json`, `.claude-plugin/plugin.json`, `gemini-extension.json`) |
+| `plugin/` | The plugin, the only folder an install copies: six skills, the shared `references/` and `assets/` they link to (one copy of each file), and a manifest for each app (`plugin.json`, `.codex-plugin/plugin.json`, `.claude-plugin/plugin.json`, `gemini-extension.json`) |
 | `plugin/assets/package/` | The canonical shared files, as a package holds them |
 | `plugin/assets/scripts/` | `canonical.json` (the list of shared files and per-package values) and `sync_check.py` (the check) |
 | `packages/` | The member packages, and a draft profile for each until it adopts |
 | `site/` | The website; `site/scripts/build_data.py` generates its CI and status pages from the files above |
 | `.claude-plugin/marketplace.json`, `.agents/plugins/marketplace.json` | Marketplace files pointing Claude and Codex at `plugin/` |
-| `build_skills.py`, `check_links.py` | Copy the shared files each skill uses into its folder (ChatGPT packages only a skill's own folder), and check links, manifests and copies |
-| `.github/` | The plugin's CI (manifests, links, copies, tests of the check, a site render) and the website's publishing |
+| `check_links.py` | Checks that every link resolves and stays inside `plugin/`, that each shared file exists once, and that the manifests agree |
+| `.github/` | The plugin's CI (manifests, links, tests of the check, a site render) and the website's publishing |
 
-After changing a `SKILL.md`, `references/` or `assets/`, run
-`python3 build_skills.py` and commit the copies. When the version changes,
-change it in the four manifests and in `canonical.json`'s `release`.
+Each shared file exists once, in `plugin/references/` or `plugin/assets/`;
+skills link to it there. Run `python3 check_links.py` after changing links.
+When the version changes, change it in the four manifests and in
+`canonical.json`'s `release`.
 
 ## License
 

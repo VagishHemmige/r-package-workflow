@@ -2,8 +2,8 @@
 # - the four manifests agree on name and version, both marketplace files point
 #   at plugin/, the two LICENSE files match, and no site page claims a newer
 #   version than the plugin (.github/scripts/check_versions.py);
-# - every skill's copies of the shared files are current, and every link
-#   resolves (check_links.py, which runs build_skills.py --check);
+# - every link resolves and stays inside plugin/, and each shared file exists
+#   once (check_links.py);
 # - sync_check.py renders the shared files for a throwaway package and finds
 #   that package in sync with them (.github/scripts/test_sync_check.py);
 # - the website renders (job "site").
@@ -29,7 +29,7 @@ jobs:
       - name: Check manifest names and versions
         run: python3 .github/scripts/check_versions.py
 
-      - name: Check skill copies and links
+      - name: Check links and shared files
         run: python3 check_links.py
 
       - name: Test the sync check

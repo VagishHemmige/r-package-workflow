@@ -11,6 +11,10 @@ If the Posit skill `create-release-checklist` is installed, use it to open the
 release issue and tick items off there; this skill adds the steps specific to
 these packages. For a CRAN release, also use `cran-extrachecks`.
 
+*The shared files linked below are in the plugin's `references/` and `assets/`
+folders. If a link doesn't open in your app, read the same file at
+https://github.com/VagishHemmige/r-package-workflow/tree/main/plugin.*
+
 ## 1. Decide the version
 
 Ask whether this is a patch, minor or major release, and whether it goes to
@@ -24,7 +28,7 @@ manage-conventions skill, `sync_check.py --github`). A release should not
 ship with the package behind the shared review files or CI; an **ahead**
 difference should be carried to the plugin first, recorded as an exception,
 or explicitly left for later. Check that the ruleset and the Actions event
-policy are in place ([ci.md](references/ci.md)).
+policy are in place ([ci.md](../../references/ci.md)).
 
 ## 3. Prepare, on a release branch
 

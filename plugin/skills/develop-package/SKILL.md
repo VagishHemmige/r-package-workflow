@@ -8,6 +8,10 @@ description: Write or change code, tests or documentation in an R package that f
 The package's own `AGENTS.md` is the authority. This skill says how to read
 it and what to check before handing work back; it does not replace it.
 
+*The shared files linked below are in the plugin's `references/` and `assets/`
+folders. If a link doesn't open in your app, read the same file at
+https://github.com/VagishHemmige/r-package-workflow/tree/main/plugin.*
+
 ## 1. Read the package's rules first
 
 At the branch you will work from, read `AGENTS.md`:
@@ -21,7 +25,7 @@ At the branch you will work from, read `AGENTS.md`:
   formatting, and how changes are approved.
 
 If the package has no shared section yet, say so, and follow its own rules;
-[conventions.md](references/conventions.md) summarizes the agreed decisions
+[conventions.md](../../references/conventions.md) summarizes the agreed decisions
 (D1 to D9) for context, but the package's file is what applies there.
 
 ## 2. Work safely
@@ -82,5 +86,5 @@ behavior-changing file before committing.
   the alternatives, or link where it was decided.
 - `Fixes #N.` on its own line only when the PR should close that issue.
 
-What [ci.md](references/ci.md) says about required checks and the review
+What [ci.md](../../references/ci.md) says about required checks and the review
 gate explains why a PR may then wait.

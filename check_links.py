@@ -7,9 +7,11 @@
   and gemini-extension.json (Gemini CLI) agrees on name, version and
   description.
 
-- No link in a skill's folder points outside that folder.
-- Every skill's copies of the shared files match references/ and assets/ at
-  the plugin root (see build_skills.py).
+- No link in the plugin points outside plugin/, so an install, which copies
+  only plugin/, keeps every link working. Skills link to the one copy of each
+  shared file in plugin/references/ and plugin/assets/; nothing is copied.
+- No skill folder holds its own references/ or assets/: shared files live
+  once, at the plugin root.
 
 - LICENSE at the root (for GitHub) and plugin/LICENSE (installed) are the same.
 - Every relative link in the repository's own Markdown files (README.md,
@@ -27,9 +29,8 @@ is not checked.
 """
 import json, os, re, sys
 
-from build_skills import PLUGIN, stale
-
-ROOT = os.path.dirname(PLUGIN)
+ROOT = os.path.dirname(os.path.abspath(__file__))
+PLUGIN = os.path.join(ROOT, "plugin")
 
 LINK = re.compile(r"\]\(([^)\s]+)\)")
 FENCE = re.compile(r"^(`{3,}).*?^\1\s*$", re.S | re.M)
@@ -102,9 +103,8 @@ for d, _, files in os.walk("."):
                 continue
             target, _, anchor = t.partition("#")
             path = os.path.normpath(os.path.join(d, target)) if target else p
-            skill = os.sep.join(os.path.normpath(p).split(os.sep)[:2])
-            if skill.startswith("skills" + os.sep) and not path.startswith(skill + os.sep):
-                bad.append(f"{p} -> {t} (leaves the skill folder; ChatGPT packages only the skill's own folder)")
+            if path == ".." or path.startswith(".." + os.sep):
+                bad.append(f"{p} -> {t} (leaves plugin/, which is all an install copies)")
             elif not os.path.exists(path):
                 bad.append(f"{p} -> {t} (file not found)")
             elif anchor and path.endswith(".md") and anchor not in anchors(path):
@@ -126,7 +126,10 @@ if os.path.exists(".claude-plugin/plugin.json"):
             bad.append(f"manifests differ on {k}: plugin.json and gemini-extension.json")
 if open(os.path.join(ROOT, "LICENSE"), "rb").read() != open(os.path.join(PLUGIN, "LICENSE"), "rb").read():
     bad.append("LICENSE and plugin/LICENSE differ; keep them the same")
-bad += stale()
+for s in sorted(os.listdir("skills")):
+    for sub in ("references", "assets"):
+        if os.path.exists(os.path.join("skills", s, sub)):
+            bad.append(f"skills/{s}/{sub}/ exists: shared files live once, in plugin/{sub}/")
 if bad:
     sys.exit("Problems:\n  " + "\n  ".join(bad))
-print("All links and anchors resolve; manifests agree; skill copies are current.")
+print("All links and anchors resolve; manifests agree; every shared file exists once.")
