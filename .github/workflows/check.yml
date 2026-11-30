@@ -48,7 +48,10 @@ jobs:
 
       # The package status page needs network and is built at publish time;
       # this checks every other page renders.
-      - name: Render the website
-        run: quarto render site
+      - name: Generate the site's data pages
+        run: python3 site/scripts/build_data.py
         env:
           SKIP_PACKAGE_STATUS: "1"
+
+      - name: Render the website
+        run: quarto render site

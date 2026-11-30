@@ -42,6 +42,13 @@ jobs:
           # To move to a newer version, change this line in a pull request.
           version: 1.12.1
 
+      # Clones each package and checks it; gh reads the packages' rulesets
+      # with this token, read-only.
+      - name: Generate the site's data pages
+        run: python3 site/scripts/build_data.py
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Render and publish to GitHub Pages
         uses: quarto-dev/quarto-actions/publish@v2
         with:
@@ -49,5 +56,3 @@ jobs:
           path: site
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # gh reads the packages' rulesets with this token; read-only.
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
