@@ -8,14 +8,21 @@
                                                       a declared exception
     python3 sync_check.py PACKAGE --github            add a read-only check of the
                                                       default branch's ruleset
-                                                      (needs the gh command)
+                                                      (needs gh; SYNC_CHECK_GH, a
+                                                      JSON list, replaces it).
+                                                      With --strict, an unreadable
+                                                      ruleset fails.
     python3 sync_check.py PACKAGE --create OUT        write the shared files the
-                                                      package lacks into OUT
+                                                      package lacks into OUT, and
+                                                      its ignore files with any
+                                                      missing lines added
+                                                      (--new: also the templates)
     python3 sync_check.py PACKAGE --profile P.json    use a profile kept elsewhere
                                                       (a draft, before adoption)
     python3 sync_check.py PACKAGE --record OUT.json   write a profile recording
-                                                      this release as adopted for
-                                                      every file now in sync
+                                                      what is adopted; the release
+                                                      only once nothing is
+                                                      outstanding
 
 The package is only read; output goes to stdout or to the paths named.
 
@@ -32,7 +39,9 @@ block, a hash of the plugin's text at the release the package adopted. With
 it the check can tell a package that is behind (unchanged since adoption,
 while the plugin moved on) from one that is ahead (changed locally, while the
 plugin did not), and both changing (a conflict to settle by hand).
-"exceptions" are local differences the maintainer has accepted.
+"exceptions" are local differences the maintainer has accepted, each pinned
+by --record to the two texts it approves (or, for an ignore file, a list of
+"declined_lines"); if either text changes, the exception needs review again.
 
 Standard library only. Placeholders are replaced by exact name, so GitHub's
 ${{ ... }} expressions are never touched.
@@ -160,19 +169,27 @@ def compare(pkg_dir, vals, manifest, profile):
              "label": entry["path"] + (f" ({entry['source'].split('.')[0].split('-', 1)[1]} lines)"
                                        if entry["mode"] == "lines" and "-" in entry.get("source", "") else "")}
         results.append(r)
+        exc = exceptions.get(entry["path"])
+        if entry["mode"] == "template":
+            # Templates start a new package; an existing package keeps its own
+            # (CDCLocator's guard is helper-locator.R), so a missing one is fine.
+            r["status"] = "package's own" if os.path.isfile(target) else "not used (new packages only)"
+            continue
         if not os.path.isfile(target):
             r["status"] = "missing"
             continue
         have_text = open(target, encoding="utf-8").read()
-        if entry["mode"] == "template":
-            r["status"] = "package's own"
-            continue
         if entry["mode"] == "lines":
             have = {l.strip() for l in have_text.splitlines()}
-            missing = [l for l in canon_text.splitlines() if l.strip() and l.strip() not in have]
-            r["status"] = "missing lines" if missing else "in sync"
-            if missing:
-                r["missing_lines"] = missing
+            missing = [l.strip() for l in canon_text.splitlines() if l.strip() and l.strip() not in have]
+            declined = set((exc or {}).get("declined_lines", []))
+            undeclined = [l for l in missing if l not in declined]
+            if undeclined:
+                r["status"], r["missing_lines"] = "missing lines", undeclined
+            elif missing:
+                r["status"], r["exception"] = "exception", exc
+            else:
+                r["status"] = "in sync"
             continue
         if entry["mode"] == "block":
             canon = block(canon_text, entry["start"], entry["end"])
@@ -190,9 +207,16 @@ def compare(pkg_dir, vals, manifest, profile):
         else:
             r["diff"] = "\n".join(difflib.unified_diff(
                 local, canon, f"package/{entry['path']}", f"plugin/{entry['path']}", lineterm="", n=2))
-            if entry["path"] in exceptions:
-                r["status"] = "exception"
-                r["exception"] = exceptions[entry["path"]]
+            if exc is not None:
+                # An exception approves one specific pair of texts. If either
+                # side changes, the maintainer reviews it again.
+                r["exception"] = exc
+                if "package_hash" not in exc or "plugin_hash" not in exc:
+                    r["status"] = "exception (not pinned)"
+                elif exc["package_hash"] == r["package_hash"] and exc["plugin_hash"] == r["plugin_hash"]:
+                    r["status"] = "exception"
+                else:
+                    r["status"] = "exception outdated"
             elif base is None:
                 r["status"] = "differs (not adopted)"
             elif base == r["package_hash"]:
@@ -216,22 +240,29 @@ def emitted_statuses(pkg_dir):
     path = os.path.join(pkg_dir, ".github", "workflows", "chatgpt-review-gate.yaml")
     if not os.path.isfile(path):
         return []
-    found = re.findall(r'"((?:ChatGPT|Gemini|Claude) review)"', open(path, encoding="utf-8").read())
+    # Comment lines can name statuses the script doesn't set; skip them.
+    code = "\n".join(l for l in open(path, encoding="utf-8").read().splitlines()
+                     if not l.lstrip().startswith(("#", "//")))
+    found = re.findall(r'"([A-Za-z]+ review)"', code)
     return sorted(set(found), key=found.index)
 
 
 def ruleset_check(pkg_dir, vals):
     """What the gate emits, what the profile expects, and what the ruleset requires."""
+    # "emitted" is a scan of the gate's script, not statuses observed on a PR.
     out = {"expected": vals["review_gate"], "emitted": emitted_statuses(pkg_dir)}
+    gh = json.loads(os.environ["SYNC_CHECK_GH"]) if os.environ.get("SYNC_CHECK_GH") else ["gh"]
     try:
         raw = subprocess.run(
-            ["gh", "api", f"repos/{vals['owner']}/{vals['repo']}/rules/branches/{vals['default_branch']}"],
+            gh + ["api", f"repos/{vals['owner']}/{vals['repo']}/rules/branches/{vals['default_branch']}"],
             capture_output=True, text=True, check=True).stdout
         rules = json.loads(raw)
+        if not isinstance(rules, list):
+            raise ValueError("unexpected response")
         out["required"] = [c["context"] for r in rules if r.get("type") == "required_status_checks"
-                           for c in r["parameters"]["required_status_checks"]]
+                           for c in ((r.get("parameters") or {}).get("required_status_checks") or [])]
         out["requires_pull_request"] = any(r.get("type") == "pull_request" for r in rules)
-    except (subprocess.CalledProcessError, FileNotFoundError, json.JSONDecodeError, KeyError) as e:
+    except (subprocess.CalledProcessError, OSError, ValueError, KeyError, TypeError, AttributeError) as e:
         out["required"] = None
         out["error"] = "could not read the ruleset: " + (getattr(e, "stderr", "") or str(e)).strip()[:200]
         return out
@@ -254,12 +285,15 @@ def ruleset_check(pkg_dir, vals):
 
 # ---- output -------------------------------------------------------------------
 
-FAILING = {"missing", "missing lines", "no shared section", "differs (not adopted)", "ahead", "conflict"}
+FAILING = {"missing", "missing lines", "no shared section", "differs (not adopted)", "ahead", "conflict",
+           "exception (not pinned)", "exception outdated"}
 
 
 def report(pkg_dir, vals, manifest, profile, results, gh):
     commit = git(pkg_dir, "rev-parse", "--short", "HEAD") or "unknown"
-    rel = (profile or {}).get("release", "none recorded")
+    rel = (profile or {}).get("release") or "none recorded"
+    if (profile or {}).get("partial"):
+        rel += f" (partly adopted {profile['partial']['release']}: {len(profile['partial']['outstanding'])} files outstanding)"
     out = [f"# Sync report: {vals['Package']}", "",
            f"Package at commit `{commit}`; plugin release {manifest['release']}; "
            f"release the package adopted: {rel}. Owner `{vals['owner']}`, default branch "
@@ -283,7 +317,7 @@ def report(pkg_dir, vals, manifest, profile, results, gh):
             out.append(f"Not checked: {gh['error']}")
         else:
             out += [f"- Expected review statuses: {', '.join(gh['expected']) or 'none'}",
-                    f"- Emitted by this package's gate: {', '.join(gh['emitted']) or 'none'}",
+                    f"- Set by this package's gate, read from its script (not observed on a PR): {', '.join(gh['emitted']) or 'none'}",
                     f"- Required by the `{vals['default_branch']}` ruleset: {', '.join(gh['required']) or 'none'}"]
             out += [f"- **Problem:** {p}" for p in gh["problems"]] or ["- No problems found."]
             if gh["unrequired_checks"]:
@@ -302,17 +336,34 @@ def report(pkg_dir, vals, manifest, profile, results, gh):
     return "\n".join(out) + "\n"
 
 
-def create(pkg_dir, vals, manifest, out_dir):
+def create(pkg_dir, vals, manifest, out_dir, new_package=False):
+    """Write missing shared files into out_dir. For .Rbuildignore and .gitignore,
+    write the package's file with any missing lines added. Templates only for a
+    new package."""
     made = []
     for entry in manifest["files"]:
-        if not applies(entry, vals):
+        if not applies(entry, vals) or (entry["mode"] == "template" and not new_package):
             continue
-        if entry["path"] not in made and os.path.exists(os.path.join(pkg_dir, entry["path"])):
-            continue
+        src = os.path.join(SOURCES, entry.get("source", entry["path"]))
         dest = os.path.join(out_dir, entry["path"])
-        if entry["path"] in made and entry["mode"] == "lines":
-            with open(dest, "a", encoding="utf-8") as fh:
-                fh.write(render(open(os.path.join(SOURCES, entry["source"]), encoding="utf-8").read(), vals))
+        existing = os.path.join(pkg_dir, entry["path"])
+        if entry["mode"] == "lines":
+            base = dest if entry["path"] in made else existing
+            text = open(base, encoding="utf-8").read() if os.path.isfile(base) else ""
+            have = {l.strip() for l in text.splitlines()}
+            add = [l for l in render(open(src, encoding="utf-8").read(), vals).splitlines()
+                   if l.strip() and l.strip() not in have]
+            if not add and os.path.isfile(base) and base == dest:
+                continue
+            if text and not text.endswith("\n"):
+                text += "\n"
+            os.makedirs(os.path.dirname(dest) or ".", exist_ok=True)
+            with open(dest, "w", encoding="utf-8") as fh:
+                fh.write(text + "".join(l + "\n" for l in add))
+            if entry["path"] not in made:
+                made.append(entry["path"])
+            continue
+        if os.path.exists(existing):
             continue
         os.makedirs(os.path.dirname(dest) or ".", exist_ok=True)
         with open(dest, "w", encoding="utf-8") as fh:
@@ -322,19 +373,33 @@ def create(pkg_dir, vals, manifest, out_dir):
 
 
 def record(manifest, profile, results, dest):
+    """Record what the package has adopted. The release is recorded only when
+    nothing is outstanding; otherwise the profile says it is partly adopted.
+    Exceptions are pinned to the texts they approve."""
     prof = dict(profile or {})
-    prof["release"] = manifest["release"]
     adopted = dict(prof.get("adopted", {}))
     for r in results:
         if r["status"] == "in sync" and "plugin_hash" in r:
             adopted[r["key"]] = r["plugin_hash"]
+    by_path = {r["path"]: r for r in results if "plugin_hash" in r}
+    for exc in prof.get("exceptions", []):
+        r = by_path.get(exc.get("path"))
+        if r:
+            exc["package_hash"], exc["plugin_hash"] = r["package_hash"], r["plugin_hash"]
+    outstanding = sorted({r["path"] for r in results
+                          if r["status"] in FAILING and not r["status"].startswith("exception")})
+    if outstanding:
+        prof["partial"] = {"release": manifest["release"], "outstanding": outstanding}
+    else:
+        prof["release"] = manifest["release"]
+        prof.pop("partial", None)
     prof["adopted"] = dict(sorted(adopted.items()))
     prof.setdefault("values", {})
     prof.setdefault("exceptions", [])
     with open(dest, "w", encoding="utf-8") as fh:
         json.dump(prof, fh, indent=2)
         fh.write("\n")
-    return len(adopted)
+    return len(adopted), outstanding
 
 
 def main():
@@ -344,6 +409,7 @@ def main():
     ap.add_argument("--strict", action="store_true")
     ap.add_argument("--github", action="store_true")
     ap.add_argument("--create", metavar="OUT")
+    ap.add_argument("--new", action="store_true", help="with --create: a new package, so add the templates too")
     ap.add_argument("--record", metavar="OUT_JSON")
     ap.add_argument("--profile", metavar="JSON", help="use this profile instead of the package's own")
     ap.add_argument("--owner")
@@ -359,14 +425,18 @@ def main():
         profile = load_profile(pkg_dir, manifest)
     vals = values(pkg_dir, manifest, profile, a.owner, a.branch)
     if a.create:
-        made = create(pkg_dir, vals, manifest, os.path.abspath(a.create))
+        made = create(pkg_dir, vals, manifest, os.path.abspath(a.create), a.new)
         print(f"Wrote {len(made)} files under {a.create}:")
         print("\n".join("  " + m for m in made) or "  (none: the package has every shared file)")
         return 0
     results = compare(pkg_dir, vals, manifest, profile)
     if a.record:
-        n = record(manifest, profile, results, a.record)
-        print(f"Wrote {a.record}: release {manifest['release']}, {n} files or sections recorded as adopted.")
+        n, outstanding = record(manifest, profile, results, a.record)
+        if outstanding:
+            print(f"Wrote {a.record}: {n} files or sections recorded as adopted; release {manifest['release']} "
+                  f"NOT recorded, {len(outstanding)} outstanding: {', '.join(outstanding)}.")
+        else:
+            print(f"Wrote {a.record}: release {manifest['release']} adopted; {n} files or sections recorded.")
         return 0
     gh = ruleset_check(pkg_dir, vals) if a.github else None
     if a.json:
@@ -375,10 +445,12 @@ def main():
     else:
         sys.stdout.write(report(pkg_dir, vals, manifest, profile, results, gh))
     failing = [r for r in results if r["status"] in FAILING]
-    if a.strict and (failing or (gh and gh.get("problems"))):
+    unverified = bool(gh) and gh.get("required") is None
+    if a.strict and (failing or unverified or (gh and gh.get("problems"))):
         print(f"\nStrict check failed: {len(failing)} file(s) need attention"
-              + (f", {len(gh['problems'])} merge-requirement problem(s)" if gh and gh.get("problems") else "") + ".",
-              file=sys.stderr)
+              + (f", {len(gh['problems'])} merge-requirement problem(s)" if gh and gh.get("problems") else "")
+              + (", and the ruleset could not be read, so merge requirements are unverified" if unverified else "")
+              + ".", file=sys.stderr)
         return 1
     return 0
 

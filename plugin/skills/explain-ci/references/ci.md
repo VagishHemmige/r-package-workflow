@@ -86,10 +86,10 @@ Policies, scoped to the workflow file). Two shared workflows use it:
 |---|---|---|
 | A review status pending after the review was posted | The review is of an earlier commit, its first line or marker doesn't match exactly, or it was posted by an account without write access | Compare the comment with the gate's headings and markers ("The review gate", above); re-post for the current head |
 | Every review status pending after a push | A new head needs new reviews | Wait for or request the reviews of the new head |
-| Checks "action_required" after `/document` | Its commit was pushed with `GITHUB_TOKEN`, so its checks wait for approval | Checks tab, "Approve workflows to run", or re-run R-CMD-check and document-check by hand on the PR branch |
+| Checks "action_required" after `/document` | Its commit was pushed with `GITHUB_TOKEN`, so its checks may wait for approval | Checks tab, "Approve workflows to run", or re-run R-CMD-check and document-check by hand on the PR branch |
 | No gate run after a push, from 2 December 2026 | The Actions event policy doesn't allow `pull_request_target` for the gate | Add the policy; until then, statuses update when a comment arrives |
 | A required status that never appears | The ruleset requires a name no workflow sets (for example a reviewer the gate doesn't know, or a workflow name instead of a job name) | Correct the ruleset |
-| `/document` refuses to run | The PR is closed or from a fork | Regenerate locally with `devtools::document()` |
+| `/document` refuses to run | The PR is closed or from a fork, or the comment was more than `/document` (it must be alone, or followed by a space) | Regenerate locally with `devtools::document()` |
 | Two PRs share a head commit and one shows the other's review | Commit statuses belong to the commit, not the PR (usRds #139) | Check those PRs by hand |
 
 ## Secrets

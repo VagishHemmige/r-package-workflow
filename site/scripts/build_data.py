@@ -1,6 +1,7 @@
 """Generate the site's CI reference and package status pages before rendering.
 
-Quarto runs this before every render (pre-render in _quarto.yml). It writes
+Run it before `quarto render site` (both workflows do, as a separate step,
+because Quarto resolves includes before any pre-render script). It writes
 Markdown into site/_generated/, which the pages include:
 
 - ci-workflows.md: one section per shared workflow, from the 'ci' entries of
@@ -22,7 +23,7 @@ ROOT = SITE.parent
 OUT = SITE / "_generated"
 SCRIPTS = ROOT / "plugin" / "assets" / "scripts"
 SYNC = SCRIPTS / "sync_check.py"
-GOOD = {"in sync", "package's own", "exception"}
+GOOD = {"in sync", "package's own", "exception", "not used (new packages only)"}
 
 
 def ci_page(manifest):
@@ -91,8 +92,13 @@ def status_page(manifest, members):
             else:
                 gates = (f"{', '.join(s.split()[0] for s in gh['emitted']) or 'none'} / "
                          f"{', '.join(s.split()[0] for s in gh['required'] if s.endswith(' review')) or 'none'}")
-            adopted = "draft profile" if not (pkg / manifest["profile_path"]).exists() else (
-                json.loads((pkg / manifest["profile_path"]).read_text()).get("release") or "not recorded")
+            if not (pkg / manifest["profile_path"]).exists():
+                adopted = "draft profile"
+            else:
+                prof = json.loads((pkg / manifest["profile_path"]).read_text())
+                adopted = prof.get("release") or "none yet"
+                if prof.get("partial"):
+                    adopted += f" (partly {prof['partial']['release']})"
             summary.append(f"| [{name}](#{name.lower()}) | [`{commit}`](https://github.com/{repo}/commit/{commit}) | "
                            f"{adopted} | {ok} of {len(results)} | {len(bad)} | {gates} |")
             detail += [f"## {name} {{#{name.lower()}}}", ""]

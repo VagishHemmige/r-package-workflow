@@ -77,9 +77,9 @@
     {"path": ".github/scripts/coverage-summary.R", "mode": "exact", "group": "ci",
      "purpose": "The script test-coverage.yaml runs."},
     {"path": ".github/workflows/pr-commands.yaml", "mode": "exact", "group": "ci", "ci": {
-      "starts": "A comment beginning /document on a pull request, from the repository owner or a member.",
+      "starts": "A comment that is /document (alone, or followed by a space) on a pull request, from the repository owner or a member.",
       "does": "Checks the PR is open and from this repository, then regenerates documentation with roxygen2 and pushes a commit to the PR branch.",
-      "fails_when": "The PR is closed or from a fork, or roxygen2 errors. Its commit's checks wait (action_required) until approved or re-run.",
+      "fails_when": "The PR is closed or from a fork, or roxygen2 errors. Its commit's checks may wait (action_required) until approved or re-run.",
       "checks": [], "permissions": "contents: write (this job only)", "needs": ["Runs from the default branch's copy, so it works only once merged there."]}},
     {"path": ".github/workflows/format-suggest.yaml", "mode": "exact", "group": "ci", "when": {"formatter": "air"}, "ci": {
       "starts": "Every pull request (pull_request_target).",

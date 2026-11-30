@@ -37,15 +37,18 @@ has the shared review core, then the package's own checks; apply both. A PR
 that changes these files is reviewed under the existing ones.
 
 If one is missing (CDCLocator had no PR_REVIEW.md or ISSUE_REVIEW.md on 30
-November 2026), use the plugin's copy from
-[assets/package/](assets/package/), say so on the scope line, and note the
-gap.
+November 2026), use the plugin's copy
+([REVIEWING.md](assets/package/REVIEWING.md),
+[PR_REVIEW.md](assets/package/PR_REVIEW.md),
+[ISSUE_REVIEW.md](assets/package/ISSUE_REVIEW.md)), say so on the scope line,
+and note the gap.
 
 ## 3. Review
 
 Follow the files. From the shared core, in short:
 
-- Open with the scope line: what was reviewed, against what, at which SHAs.
+- The heading from step 1 is the comment's first line; the scope line comes
+  right after it: what was reviewed, against what, at which SHAs.
 - Form your own findings before reading other reviewers', then assess theirs
   separately (agree, partly agree, disagree, with evidence).
 - Classify each finding: defect, validation gap or methodological decision;
@@ -73,8 +76,7 @@ head, reconciles earlier findings, and needs its own marker for the new head.
 
 ## When the PR changes a shared file
 
-If it changes a file listed in
-[canonical.json](assets/scripts/canonical.json), say whether the change
+If it changes a file listed in the plugin's `canonical.json`, say whether the change
 belongs in all the packages (carry it to the plugin, see
 [sharing.md](references/sharing.md)) or only in this one (record it as an
 exception in the package's profile).

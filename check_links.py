@@ -116,6 +116,10 @@ if os.path.exists(".claude-plugin/plugin.json"):
     for k in ("name", "version", "description", "author", "license", "keywords"):
         if a.get(k) != b.get(k):
             bad.append(f"manifests differ on {k}: plugin.json and .claude-plugin/plugin.json")
+    c = json.load(open(".codex-plugin/plugin.json", encoding="utf-8"))
+    for k in ("name", "version", "description", "author", "keywords"):
+        if a.get(k) != c.get(k):
+            bad.append(f"manifests differ on {k}: plugin.json and .codex-plugin/plugin.json")
     g = json.load(open("gemini-extension.json", encoding="utf-8"))
     for k in ("name", "version", "description"):
         if a.get(k) != g.get(k):

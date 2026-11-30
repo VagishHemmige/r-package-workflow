@@ -59,13 +59,18 @@ to make, together.
 
 One PR per package, "Adopt r-package-workflow X.Y.Z":
 
-1. Bring in each behind or missing file. For a missing file use
-   `sync_check.py PACKAGE --create OUT` and copy from OUT; edit differing
-   files by hand so the package's own sections survive.
+1. Bring in each behind or missing file. `sync_check.py PACKAGE --create OUT`
+   writes the missing files, and the package's `.Rbuildignore` and
+   `.gitignore` with the missing lines added, into OUT; copy from there. It
+   never adds a template such as the live-test helper: an existing package
+   keeps its own guard. Edit differing files by hand so the package's own
+   sections survive.
 2. Add or update the profile: values the package needs, any exceptions the
    maintainer accepted (with reason and decision link), then
    `sync_check.py PACKAGE --record PACKAGE/.github/r-package-workflow.json`
-   to record the release and the adopted hashes.
+   to record the adopted hashes and pin the exceptions. It records the
+   release only when nothing is outstanding; otherwise the profile says the
+   release is partly adopted, and lists what is left.
 3. Under "Decisions for review", list each convention the package takes for
    the first time; conventions.md lists the ones the plugin introduced.
 4. Link the relevant port issues. Separate commits for mechanical changes
@@ -97,14 +102,18 @@ maintainer's agreement, not on one package's evidence alone.
    `use_readme_rmd()`, `use_news_md()`, `use_pkgdown()`. Fill DESCRIPTION,
    with the GitHub URL (the check takes the owner from it).
 3. Write the profile's values to `.github/r-package-workflow.json`, then
-   `sync_check.py PACKAGE --create PACKAGE` to add every shared file.
+   `sync_check.py PACKAGE --create PACKAGE --new` to add every shared file,
+   the templates, and the required ignore lines. The shared workflows run on
+   pushes to `main` or `master`; for another default branch, add it to their
+   `push` triggers and record that as an exception.
 4. With the maintainer, fill each HTML comment in AGENTS.md (scope, context,
    architecture, sources, data boundaries, formatting, and the names table),
    REVIEWING.md's package checks, and PACKAGE_REVIEW.md.
 5. Check offline: `devtools::document()`, `devtools::test()`,
    `devtools::check()`, and the gate's tests if Node is available
    (`node --test .github/gate-tests/gate.test.mjs`,
-   `node .github/gate-tests/mutate.mjs`). Then `--record` the profile.
+   `node .github/gate-tests/mutate.mjs`). Then run the check with `--strict`
+   and `--record` the profile.
 6. Give the maintainer the settings checklist from
    [ci.md](references/ci.md): the ruleset (a PR before merging; the review
    statuses; any CI checks they want required), the Actions event policy for

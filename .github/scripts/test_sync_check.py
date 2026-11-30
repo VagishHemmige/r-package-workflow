@@ -2,9 +2,10 @@
 
 Run from anywhere: python3 .github/scripts/test_sync_check.py
 Standard library only; needs git. No network: the ruleset check runs against
-a stand-in gh command.
+a stand-in for gh, a Python script named through SYNC_CHECK_GH, so the tests
+run on Windows too.
 """
-import json, os, pathlib, shutil, stat, subprocess, sys, tempfile
+import json, os, pathlib, shutil, subprocess, sys, tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 ASSETS = ROOT / "plugin" / "assets"
@@ -61,7 +62,7 @@ with tempfile.TemporaryDirectory() as tmp:
     pkg = make_package(tmp, "demoPkg", profile)
 
     # 1. A new package gets every shared file, rendered with its values.
-    plugin.run(pkg, "--create", str(pkg))
+    plugin.run(pkg, "--create", str(pkg), "--new")
     s = plugin.statuses(pkg)
     bad = {p: st for p, st in s.items() if st not in ("in sync", "package's own")}
     expect(not bad, f"fresh package not in sync: {bad}")
@@ -84,7 +85,7 @@ with tempfile.TemporaryDirectory() as tmp:
 
     # 2. A package that formats on request doesn't get Air's files.
     plain = make_package(tmp, "plainPkg", {"values": {"formatter": "none"}})
-    plugin.run(plain, "--create", str(plain))
+    plugin.run(plain, "--create", str(plain), "--new")
     expect(not (plain / "air.toml").exists() and not (plain / ".github/workflows/format-suggest.yaml").exists(),
            "Air files created for a package with formatter none")
     expect("air.toml" not in " ".join(plugin.statuses(plain)), "Air files checked for a package with formatter none")
@@ -113,13 +114,40 @@ with tempfile.TemporaryDirectory() as tmp:
     expect(plugin.statuses(pkg)["PR_REVIEW.md"] == "conflict", "both changing not reported as conflict")
     edit(canon, "## Tests to propose (changed in the plugin)", "## Tests to propose")
 
-    # 5. A declared exception is reported but doesn't fail strict mode.
+    # 5. An exception approves one pair of texts: pinned by --record, it passes;
+    # a later change on either side needs review again.
     prof = json.loads(prof_path.read_text())
     prof["exceptions"] = [{"path": "PR_REVIEW.md", "reason": "testing", "decision": "https://example.org/1"}]
     prof_path.write_text(json.dumps(prof))
-    expect(plugin.statuses(pkg)["PR_REVIEW.md"] == "exception", "declared exception not reported")
-    expect(plugin.run(pkg, "--strict").returncode == 0, "declared exception fails strict mode")
+    expect(plugin.statuses(pkg)["PR_REVIEW.md"] == "exception (not pinned)", "unpinned exception not reported")
+    expect(plugin.run(pkg, "--strict").returncode == 1, "unpinned exception passes strict mode")
+    plugin.run(pkg, "--record", str(prof_path))
+    expect(plugin.statuses(pkg)["PR_REVIEW.md"] == "exception", "pinned exception not reported")
+    expect(plugin.run(pkg, "--strict").returncode == 0, "pinned exception fails strict mode")
+    edit(local, "## Depth checklist", "## Depth checklist (a second, unapproved change)")
+    expect(plugin.statuses(pkg)["PR_REVIEW.md"] == "exception outdated", "a later local change hid behind the exception")
+    expect(plugin.run(pkg, "--strict").returncode == 1, "outdated exception passes strict mode")
+    edit(local, "## Depth checklist (a second, unapproved change)", "## Depth checklist")
+    edit(canon, "## Tests to propose", "## Tests to propose (an upstream fix)")
+    expect(plugin.statuses(pkg)["PR_REVIEW.md"] == "exception outdated", "an upstream change hid behind the exception")
+    edit(canon, "## Tests to propose (an upstream fix)", "## Tests to propose")
     edit(local, "## CI (changed in the package)", "## CI")
+    prof = json.loads(prof_path.read_text())
+    prof["exceptions"] = []
+    prof_path.write_text(json.dumps(prof))
+
+    # 5b. An ignore file can decline listed lines, and only those.
+    gi = pkg / ".gitignore"
+    edit(gi, ".env\n", "")
+    expect(plugin.statuses(pkg)[".gitignore"] == "missing lines", "a removed required line not reported")
+    prof["exceptions"] = [{"path": ".gitignore", "reason": "testing", "declined_lines": [".env"]}]
+    prof_path.write_text(json.dumps(prof))
+    expect(plugin.statuses(pkg)[".gitignore"] == "exception", "declined line not accepted")
+    edit(gi, ".Renviron\n", "")
+    expect(plugin.statuses(pkg)[".gitignore"] == "missing lines", "a line that wasn't declined was accepted")
+    gi.write_text(gi.read_text() + ".Renviron\n.env\n")
+    prof["exceptions"] = []
+    prof_path.write_text(json.dumps(prof))
 
     # 6. Only the shared section of AGENTS.md is compared.
     agents = pkg / "AGENTS.md"
@@ -127,22 +155,61 @@ with tempfile.TemporaryDirectory() as tmp:
     expect(plugin.statuses(pkg)["AGENTS.md"] == "in sync", "a package section of AGENTS.md counted as drift")
     edit(agents, "Write non-ASCII characters", "Write non-ASCII letters")
     expect(plugin.statuses(pkg)["AGENTS.md"] == "ahead", "an edit to the shared section was not reported")
+    edit(agents, "Write non-ASCII letters", "Write non-ASCII characters")
 
-    # 7. The ruleset check, against a stand-in gh.
-    bin_dir = pathlib.Path(tmp) / "bin"
-    bin_dir.mkdir()
-    fake = bin_dir / "gh"
-    fake.write_text("#!/bin/sh\ncat <<'EOF'\n" + json.dumps([
-        {"type": "pull_request", "parameters": {}},
-        {"type": "required_status_checks", "parameters": {"required_status_checks": [
-            {"context": "ChatGPT review"}, {"context": "Bard review"}]}}]) + "\nEOF\n")
-    fake.chmod(fake.stat().st_mode | stat.S_IEXEC)
-    env = dict(os.environ, PATH=f"{bin_dir}{os.pathsep}{os.environ['PATH']}")
+    # 7. The ruleset check, against a stand-in for gh.
+    def stand_in(rules):
+        script = pathlib.Path(tmp) / "fake_gh.py"
+        script.write_text("import sys\nsys.stdout.write(" + repr(json.dumps(rules)) + ")\n")
+        return dict(os.environ, SYNC_CHECK_GH=json.dumps([sys.executable, str(script)]))
+    all_three = [{"context": c} for c in ("ChatGPT review", "Gemini review", "Claude review")]
+    env = stand_in([{"type": "pull_request", "parameters": {}},
+                    {"type": "required_status_checks", "parameters": {"required_status_checks":
+                        [{"context": "ChatGPT review"}, {"context": "Bard review"}]}}])
     gh = json.loads(plugin.run(pkg, "--json", "--github", env=env).stdout)["github"]
     problems = " | ".join(gh.get("problems", []))
     expect("does not require 'Gemini review'" in problems, f"missing required status not reported: {gh}")
     expect("'Bard review', which the gate never sets" in problems, f"impossible required status not reported: {gh}")
     expect(plugin.run(pkg, "--strict", "--github", env=env).returncode == 1, "ruleset problems should fail strict mode")
+    good = stand_in([{"type": "pull_request", "parameters": {}},
+                     {"type": "required_status_checks", "parameters": {"required_status_checks": all_three}}])
+    expect(plugin.run(pkg, "--strict", "--github", env=good).returncode == 0, "a conforming ruleset fails strict mode")
+    nulls = stand_in([{"type": "pull_request"}, {"type": "required_status_checks", "parameters": None}])
+    gh = json.loads(plugin.run(pkg, "--json", "--github", env=nulls).stdout)["github"]
+    expect(gh.get("required") == [], f"a ruleset with null parameters broke the check: {gh}")
+    for label, broken in (("a missing gh", [str(pathlib.Path(tmp) / "no-such-command")]),
+                          ("a refused read", [sys.executable, "-c", "import sys; sys.exit(1)"])):
+        env = dict(os.environ, SYNC_CHECK_GH=json.dumps(broken))
+        res = plugin.run(pkg, "--json", "--github", env=env)
+        expect(json.loads(res.stdout)["github"]["required"] is None, f"{label} not reported as unverified")
+        expect(plugin.run(pkg, "--github", env=env).returncode == 0, f"{label} fails report mode")
+        expect(plugin.run(pkg, "--strict", "--github", env=env).returncode == 1, f"{label} passes strict mode")
+
+    # 8. Status names in the gate's comments are not counted as set by it.
+    gate_path = pkg / ".github/workflows/chatgpt-review-gate.yaml"
+    gate_path.write_text('# Formerly set "Bard review".\non: push\n', encoding="utf-8")
+    gh = json.loads(plugin.run(pkg, "--json", "--github", env=good).stdout)["github"]
+    expect(gh["emitted"] == [], f"a status named only in a comment was counted: {gh['emitted']}")
+
+    # 9. An existing package: its own live-test guard is fine, its ignore files
+    # get only the missing lines, and partial adoption is labelled.
+    old = make_package(tmp, "oldPkg", {"values": {"formatter": "none", "live_env": "OLD_LIVE"}})
+    (old / "tests" / "testthat").mkdir(parents=True)
+    (old / "tests/testthat/helper-old.R").write_text("skip_if_not_live <- function() NULL\n")
+    (old / ".Rbuildignore").write_text("^data-raw$\n")
+    s = plugin.statuses(old)
+    expect(s["tests/testthat/helper-live.R"] == "not used (new packages only)",
+           f"a second live-test guard was proposed: {s['tests/testthat/helper-live.R']}")
+    out_dir = pathlib.Path(tmp) / "proposed"
+    plugin.run(old, "--create", str(out_dir))
+    expect(not (out_dir / "tests/testthat/helper-live.R").exists(), "--create wrote a guard into an existing package")
+    rb = (out_dir / ".Rbuildignore").read_text()
+    expect(rb.startswith("^data-raw$\n") and "^AGENTS\\.md$" in rb, f"ignore lines not merged: {rb!r}")
+    prof_old = old / ".github" / "r-package-workflow.json"
+    plugin.run(old, "--record", str(prof_old))
+    rec = json.loads(prof_old.read_text())
+    expect("release" not in rec and rec.get("partial", {}).get("release"),
+           f"partial adoption recorded as a full release: {rec.get('release')}, {rec.get('partial')}")
 
 if failures:
     sys.exit("sync_check.py tests failed:\n  " + "\n  ".join(failures))

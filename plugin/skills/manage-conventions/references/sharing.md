@@ -7,7 +7,7 @@ compares the two. Nothing in a package points outside it.
 
 The list of shared files is
 [canonical.json](../assets/scripts/canonical.json); the canonical files are in
-[assets/package/](../assets/package/); the check is
+`plugin/assets/package/`; the check is
 [sync_check.py](../assets/scripts/sync_check.py).
 
 ## Four ways a file is shared
@@ -46,7 +46,8 @@ Each package has `.github/r-package-workflow.json`:
   "exceptions": [
     {"path": ".github/workflows/pr-commands.yaml",
      "reason": "adds /render for the README and pipeline diagram",
-     "decision": "https://github.com/VagishHemmige/CDCAtlas/pull/..."}
+     "decision": "https://github.com/VagishHemmige/CDCAtlas/pull/...",
+     "package_hash": "<written by --record>", "plugin_hash": "<written by --record>"}
   ]
 }
 ```
@@ -57,9 +58,14 @@ Each package has `.github/r-package-workflow.json`:
 - **release** and **adopted** record which plugin release the package last
   took, with a hash of the plugin's text for each shared file or section at
   that release. `sync_check.py PACKAGE --record PATH` writes them for every
-  file currently in sync.
+  file currently in sync. The release itself is recorded only when nothing is
+  outstanding; until then the profile says the release is partly adopted.
 - **exceptions** are local differences the maintainer has accepted, each with
-  its reason and where it was decided.
+  its reason and where it was decided. `--record` pins each exception to the
+  two texts it approves; if the package's copy or the plugin's changes
+  afterwards, the check reports "exception outdated" until the maintainer
+  looks again. For `.Rbuildignore` and `.gitignore`, an exception lists its
+  `declined_lines` instead.
 
 Until a package adopts the plugin, its draft profile is in this repository's
 `packages/` folder; `--profile packages/NAME.json` uses it.
@@ -76,12 +82,16 @@ text, and the hash the package recorded when it adopted:
 | ahead | Changed in the package; the plugin hasn't moved | Carry it to the plugin, or record an exception |
 | conflict | Both changed since adoption | Settle by hand with the maintainer |
 | differs (not adopted) | No adoption record | Read the file's history in both repositories to tell which way |
-| exception | A recorded local difference | Nothing, unless the reason no longer holds |
+| exception | A recorded local difference, unchanged since it was approved | Nothing, unless the reason no longer holds |
+| exception outdated, exception (not pinned) | One side changed since the exception was approved, or it was never pinned | Review it again, then `--record` |
+| not used (new packages only) | A template the package doesn't use (it has its own live-test guard) | Nothing |
 | missing, missing lines, no shared section | Not there | Add it |
 
-`--strict` exits with an error for anything but in sync, behind, exception
-and the package's own templates, for use in a package's CI once it has
-adopted. `--github` adds a read-only comparison of the review statuses the
+`--strict` exits with an error for anything but in sync, behind, a current
+exception and templates, for use in a package's CI once it has adopted. With
+`--github` too, it also fails when the ruleset can't be read: unknown is not
+a pass. The statuses the gate "sets" are read from its script; whether they
+actually appear on a PR is checked on a real PR, not here. `--github` adds a read-only comparison of the review statuses the
 gate emits with those the default branch's ruleset requires.
 
 ## How a change travels
