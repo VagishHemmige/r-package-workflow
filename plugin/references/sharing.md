@@ -58,14 +58,18 @@ Each package has `.github/r-package-workflow.json`:
 - **release** and **adopted** record which plugin release the package last
   took, with a hash of the plugin's text for each shared file or section at
   that release. `sync_check.py PACKAGE --record PATH` writes them for every
-  file currently in sync. The release itself is recorded only when nothing is
-  outstanding; until then the profile says the release is partly adopted.
+  file currently in sync. The release itself is recorded only when every
+  shared file is in sync or a current exception (a file still behind counts
+  as outstanding); until then the profile keeps the last completed release
+  and lists the new one as partly adopted.
 - **exceptions** are local differences the maintainer has accepted, each with
-  its reason and where it was decided. `--record` pins each exception to the
-  two texts it approves; if the package's copy or the plugin's changes
+  its reason and where it was decided. `--record` pins each new exception to
+  the two texts it approves; if the package's copy or the plugin's changes
   afterwards, the check reports "exception outdated" until the maintainer
-  looks again. For `.Rbuildignore` and `.gitignore`, an exception lists its
-  `declined_lines` instead.
+  reviews it again and renews it with `--record PROFILE --renew FILE`. An
+  ordinary `--record` never renews one. For `.Rbuildignore` and `.gitignore`,
+  an exception lists its `declined_lines` instead, and `--create` leaves
+  those lines out.
 
 Until a package adopts the plugin, its draft profile is in this repository's
 `packages/` folder; `--profile packages/NAME.json` uses it.

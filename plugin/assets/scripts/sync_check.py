@@ -22,7 +22,10 @@
     python3 sync_check.py PACKAGE --record OUT.json   write a profile recording
                                                       what is adopted; the release
                                                       only once nothing is
-                                                      outstanding
+                                                      outstanding (behind counts)
+          --record OUT.json --renew PATH              also re-approve PATH's
+                                                      exception at its current
+                                                      texts, after reviewing it
 
 The package is only read; output goes to stdout or to the paths named.
 
@@ -336,10 +339,13 @@ def report(pkg_dir, vals, manifest, profile, results, gh):
     return "\n".join(out) + "\n"
 
 
-def create(pkg_dir, vals, manifest, out_dir, new_package=False):
+def create(pkg_dir, vals, manifest, out_dir, new_package=False, profile=None):
     """Write missing shared files into out_dir. For .Rbuildignore and .gitignore,
-    write the package's file with any missing lines added. Templates only for a
-    new package."""
+    write the package's file with the missing lines added, except lines the
+    profile declines. Templates only for a new package."""
+    declined = {}
+    for exc in (profile or {}).get("exceptions", []):
+        declined.setdefault(exc.get("path"), set()).update(l.strip() for l in exc.get("declined_lines", []))
     made = []
     for entry in manifest["files"]:
         if not applies(entry, vals) or (entry["mode"] == "template" and not new_package):
@@ -351,8 +357,9 @@ def create(pkg_dir, vals, manifest, out_dir, new_package=False):
             base = dest if entry["path"] in made else existing
             text = open(base, encoding="utf-8").read() if os.path.isfile(base) else ""
             have = {l.strip() for l in text.splitlines()}
+            skip = declined.get(entry["path"], set())
             add = [l for l in render(open(src, encoding="utf-8").read(), vals).splitlines()
-                   if l.strip() and l.strip() not in have]
+                   if l.strip() and l.strip() not in have and l.strip() not in skip]
             if not add and os.path.isfile(base) and base == dest:
                 continue
             if text and not text.endswith("\n"):
@@ -372,11 +379,19 @@ def create(pkg_dir, vals, manifest, out_dir, new_package=False):
     return made
 
 
-def record(manifest, profile, results, dest):
-    """Record what the package has adopted. The release is recorded only when
-    nothing is outstanding; otherwise the profile says it is partly adopted.
-    Exceptions are pinned to the texts they approve."""
-    prof = dict(profile or {})
+DONE = {"in sync", "package's own", "not used (new packages only)", "exception"}
+
+
+def record(manifest, profile, results, dest, renew=()):
+    """Record what the package has adopted.
+
+    The release is recorded only when every shared file is in sync or a current
+    exception: a file still "behind" means this release isn't applied yet, so
+    the profile keeps the last completed release and lists this one as partial.
+    A new exception is pinned to the texts it approves. An exception already
+    pinned keeps its hashes; it is renewed only when named in `renew`, after
+    the maintainer has reviewed its diff."""
+    prof = json.loads(json.dumps(profile or {}))
     adopted = dict(prof.get("adopted", {}))
     for r in results:
         if r["status"] == "in sync" and "plugin_hash" in r:
@@ -384,10 +399,14 @@ def record(manifest, profile, results, dest):
     by_path = {r["path"]: r for r in results if "plugin_hash" in r}
     for exc in prof.get("exceptions", []):
         r = by_path.get(exc.get("path"))
-        if r:
+        pinned = "package_hash" in exc and "plugin_hash" in exc
+        if r and (not pinned or exc.get("path") in renew):
             exc["package_hash"], exc["plugin_hash"] = r["package_hash"], r["plugin_hash"]
-    outstanding = sorted({r["path"] for r in results
-                          if r["status"] in FAILING and not r["status"].startswith("exception")})
+            r["status"] = "exception"
+    unknown = set(renew) - {e.get("path") for e in prof.get("exceptions", [])}
+    if unknown:
+        sys.exit(f"--renew names no exception in the profile: {', '.join(sorted(unknown))}")
+    outstanding = sorted({r["path"] for r in results if r["status"] not in DONE})
     if outstanding:
         prof["partial"] = {"release": manifest["release"], "outstanding": outstanding}
     else:
@@ -411,6 +430,8 @@ def main():
     ap.add_argument("--create", metavar="OUT")
     ap.add_argument("--new", action="store_true", help="with --create: a new package, so add the templates too")
     ap.add_argument("--record", metavar="OUT_JSON")
+    ap.add_argument("--renew", metavar="PATH", action="append", default=[],
+                    help="with --record: re-approve this file's exception at its current texts (repeatable)")
     ap.add_argument("--profile", metavar="JSON", help="use this profile instead of the package's own")
     ap.add_argument("--owner")
     ap.add_argument("--branch")
@@ -425,13 +446,13 @@ def main():
         profile = load_profile(pkg_dir, manifest)
     vals = values(pkg_dir, manifest, profile, a.owner, a.branch)
     if a.create:
-        made = create(pkg_dir, vals, manifest, os.path.abspath(a.create), a.new)
+        made = create(pkg_dir, vals, manifest, os.path.abspath(a.create), a.new, profile)
         print(f"Wrote {len(made)} files under {a.create}:")
         print("\n".join("  " + m for m in made) or "  (none: the package has every shared file)")
         return 0
     results = compare(pkg_dir, vals, manifest, profile)
     if a.record:
-        n, outstanding = record(manifest, profile, results, a.record)
+        n, outstanding = record(manifest, profile, results, a.record, a.renew)
         if outstanding:
             print(f"Wrote {a.record}: {n} files or sections recorded as adopted; release {manifest['release']} "
                   f"NOT recorded, {len(outstanding)} outstanding: {', '.join(outstanding)}.")

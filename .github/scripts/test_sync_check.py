@@ -211,6 +211,67 @@ with tempfile.TemporaryDirectory() as tmp:
     expect("release" not in rec and rec.get("partial", {}).get("release"),
            f"partial adoption recorded as a full release: {rec.get('release')}, {rec.get('partial')}")
 
+    # 10. Recording a newer release while a file is still behind keeps the last
+    # completed release and lists the new one as partial.
+    up = make_package(tmp, "upPkg", {"values": {"formatter": "none"}})
+    plugin.run(up, "--create", str(up), "--new")
+    prof_up = up / ".github" / "r-package-workflow.json"
+    plugin.run(up, "--record", str(prof_up))
+    first = json.loads(prof_up.read_text())
+    expect(first.get("release") == "0.2.0" and "partial" not in first, f"clean adoption not recorded: {first}")
+    cj = plugin.dir / "scripts" / "canonical.json"
+    edit(cj, '"release": "0.2.0"', '"release": "0.3.0"')
+    edit(canon, "## Tests to propose", "## Tests to propose (new in 0.3.0)")
+    expect(plugin.statuses(up)["PR_REVIEW.md"] == "behind", "unapplied upgrade not reported as behind")
+    plugin.run(up, "--record", str(prof_up))
+    rec = json.loads(prof_up.read_text())
+    expect(rec.get("release") == "0.2.0", f"unapplied upgrade recorded as adopted: {rec.get('release')}")
+    expect(rec.get("partial", {}).get("release") == "0.3.0" and "PR_REVIEW.md" in rec["partial"]["outstanding"],
+           f"unapplied upgrade not listed as partial: {rec.get('partial')}")
+    edit(canon, "## Tests to propose (new in 0.3.0)", "## Tests to propose")
+    edit(cj, '"release": "0.3.0"', '"release": "0.2.0"')
+
+    # 11. Recording doesn't renew an outdated exception; --renew does, for the
+    # named file only.
+    pr_cmd = up / ".github/workflows/pr-commands.yaml"
+    prof = json.loads(prof_up.read_text())
+    prof.pop("partial", None)
+    prof["exceptions"] = [{"path": ".github/workflows/pr-commands.yaml", "reason": "adds /render"}]
+    prof_up.write_text(json.dumps(prof))
+    pr_cmd.write_text(pr_cmd.read_text() + "\n# /render job here\n")
+    plugin.run(up, "--record", str(prof_up))
+    expect(plugin.statuses(up)[".github/workflows/pr-commands.yaml"] == "exception", "new exception not pinned")
+    pr_cmd.write_text(pr_cmd.read_text() + "# a second, unreviewed change\n")
+    expect(plugin.statuses(up)[".github/workflows/pr-commands.yaml"] == "exception outdated", "stale exception not reported")
+    plugin.run(up, "--record", str(prof_up))
+    expect(plugin.statuses(up)[".github/workflows/pr-commands.yaml"] == "exception outdated",
+           "ordinary --record silently renewed an outdated exception")
+    expect(plugin.run(up, "--strict").returncode == 1, "a stale exception passes strict mode after --record")
+    rec = json.loads(prof_up.read_text())
+    expect("partial" in rec, f"a stale exception didn't keep the release partial: {rec}")
+    plugin.run(up, "--record", str(prof_up), "--renew", ".github/workflows/pr-commands.yaml")
+    expect(plugin.statuses(up)[".github/workflows/pr-commands.yaml"] == "exception", "--renew did not renew the exception")
+    rec = json.loads(prof_up.read_text())
+    expect(rec.get("release") == "0.2.0" and "partial" not in rec, f"release not complete after renewal: {rec}")
+    bad_renew = plugin.run(up, "--record", str(prof_up), "--renew", "NO_SUCH_FILE")
+    expect(bad_renew.returncode != 0, "--renew accepted a path with no exception")
+
+    # 12. --create leaves out declined ignore lines, staged or in place.
+    gi_up = up / ".gitignore"
+    gi_up.write_text("\n".join(l for l in gi_up.read_text().splitlines() if l not in (".env", ".Renviron")) + "\n")
+    prof = json.loads(prof_up.read_text())
+    prof["exceptions"].append({"path": ".gitignore", "reason": "testing", "declined_lines": [".env"]})
+    prof_up.write_text(json.dumps(prof))
+    expect(plugin.statuses(up)[".gitignore"] == "missing lines", "missing undeclined line not reported")
+    staged = pathlib.Path(tmp) / "staged"
+    plugin.run(up, "--create", str(staged))
+    lines = (staged / ".gitignore").read_text().splitlines()
+    expect(".Renviron" in lines and ".env" not in lines, f"staged .gitignore wrong: {lines}")
+    plugin.run(up, "--create", str(up))
+    lines = gi_up.read_text().splitlines()
+    expect(".Renviron" in lines and ".env" not in lines, f"in-place .gitignore wrong: {lines}")
+    expect(plugin.statuses(up)[".gitignore"] == "exception", "proposed .gitignore doesn't match the report")
+
 if failures:
     sys.exit("sync_check.py tests failed:\n  " + "\n  ".join(failures))
 print("sync_check.py: all tests passed.")

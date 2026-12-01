@@ -12,8 +12,10 @@ travels) and [conventions.md](../../references/conventions.md) (what was decided
 where, and what each package keeps for itself).
 
 *The shared files linked below are in the plugin's `references/` and `assets/`
-folders. If a link doesn't open in your app, read the same file at
-https://github.com/VagishHemmige/r-package-workflow/tree/main/plugin.*
+folders. If a link doesn't open in your app, read the same path in this
+release, https://github.com/VagishHemmige/r-package-workflow/tree/v0.2.0/plugin,
+or, to run its scripts, `git clone --depth 1 --branch v0.2.0
+https://github.com/VagishHemmige/r-package-workflow` and use its `plugin/`.*
 
 Nothing here is pushed, posted, or changed in repository settings without
 the maintainer's permission for that action.
@@ -75,9 +77,13 @@ One PR per package, "Adopt r-package-workflow X.Y.Z":
 2. Add or update the profile: values the package needs, any exceptions the
    maintainer accepted (with reason and decision link), then
    `sync_check.py PACKAGE --record PACKAGE/.github/r-package-workflow.json`
-   to record the adopted hashes and pin the exceptions. It records the
-   release only when nothing is outstanding; otherwise the profile says the
-   release is partly adopted, and lists what is left.
+   to record the adopted hashes and pin any new exceptions. It records the
+   release only when every shared file is in sync or a current exception (a
+   file still behind counts as outstanding); otherwise the profile keeps the
+   last completed release and lists this one as partly adopted, with what is
+   left. It never renews an exception that has gone out of date: after the
+   maintainer has reviewed that exception's diff again, add
+   `--renew PATH` for it.
 3. Under "Decisions for review", list each convention the package takes for
    the first time; conventions.md lists the ones the plugin introduced.
 4. Link the relevant port issues. Separate commits for mechanical changes

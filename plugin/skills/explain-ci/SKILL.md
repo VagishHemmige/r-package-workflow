@@ -11,8 +11,10 @@ decides what blocks a merge, and the PR's actual statuses and runs. It reads;
 it changes nothing.
 
 *The shared files linked below are in the plugin's `references/` and `assets/`
-folders. If a link doesn't open in your app, read the same file at
-https://github.com/VagishHemmige/r-package-workflow/tree/main/plugin.*
+folders. If a link doesn't open in your app, read the same path in this
+release, https://github.com/VagishHemmige/r-package-workflow/tree/v0.2.0/plugin,
+or, to run its scripts, `git clone --depth 1 --branch v0.2.0
+https://github.com/VagishHemmige/r-package-workflow` and use its `plugin/`.*
 
 Background for every answer: [ci.md](../../references/ci.md) (principles, the
 review gate's headings and markers, the 2 December 2026 policy, and a

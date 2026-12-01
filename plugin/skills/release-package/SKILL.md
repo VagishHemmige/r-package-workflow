@@ -12,8 +12,10 @@ release issue and tick items off there; this skill adds the steps specific to
 these packages. For a CRAN release, also use `cran-extrachecks`.
 
 *The shared files linked below are in the plugin's `references/` and `assets/`
-folders. If a link doesn't open in your app, read the same file at
-https://github.com/VagishHemmige/r-package-workflow/tree/main/plugin.*
+folders. If a link doesn't open in your app, read the same path in this
+release, https://github.com/VagishHemmige/r-package-workflow/tree/v0.2.0/plugin,
+or, to run its scripts, `git clone --depth 1 --branch v0.2.0
+https://github.com/VagishHemmige/r-package-workflow` and use its `plugin/`.*
 
 ## 1. Decide the version
 

@@ -70,6 +70,12 @@ def main():
         errors.append(f"plugin/assets/scripts/canonical.json has release {canonical.get('release')}, "
                       f"but the manifests say {version}; packages record this release when they adopt")
 
+    for skill in sorted((PLUGIN_DIR / "skills").glob("*/SKILL.md")):
+        for tag in re.findall(r"tree/(v[0-9][^/\s]*)/plugin|--branch (v[0-9]\S*)", skill.read_text(encoding="utf-8")):
+            tag = tag[0] or tag[1]
+            if tag != f"v{version}":
+                errors.append(f"{skill.relative_to(ROOT)} points at release {tag}, but the plugin is {version}")
+
     if (ROOT / "LICENSE").read_bytes() != (PLUGIN_DIR / "LICENSE").read_bytes():
         errors.append("plugin/LICENSE differs from LICENSE; installs must carry the same license")
 

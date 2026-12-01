@@ -9,8 +9,10 @@ The package's own `AGENTS.md` is the authority. This skill says how to read
 it and what to check before handing work back; it does not replace it.
 
 *The shared files linked below are in the plugin's `references/` and `assets/`
-folders. If a link doesn't open in your app, read the same file at
-https://github.com/VagishHemmige/r-package-workflow/tree/main/plugin.*
+folders. If a link doesn't open in your app, read the same path in this
+release, https://github.com/VagishHemmige/r-package-workflow/tree/v0.2.0/plugin,
+or, to run its scripts, `git clone --depth 1 --branch v0.2.0
+https://github.com/VagishHemmige/r-package-workflow` and use its `plugin/`.*
 
 ## 1. Read the package's rules first
 

@@ -68,8 +68,11 @@ same layout.
 
 Each shared file exists once, in `plugin/references/` or `plugin/assets/`;
 skills link to it there. Run `python3 check_links.py` after changing links.
-When the version changes, change it in the four manifests and in
-`canonical.json`'s `release`.
+When the version changes, change it in the four manifests, in
+`canonical.json`'s `release`, and in each skill's fallback link to the
+release (`check_versions.py` checks all of them). After a release merges, tag
+it `vX.Y.Z`: installed skills fall back to that tag, so they read the files
+of the release they came from.
 
 ## License
 
