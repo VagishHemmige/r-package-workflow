@@ -1,0 +1,412 @@
+[
+  {
+    "objectID": "evolving.html",
+    "href": "evolving.html",
+    "title": "Changing a convention",
+    "section": "",
+    "text": "Written for version 0.2.0. This page is the plugin’s sharing.md, included when the site is built.\nEvery package keeps its own full copy of each shared file: the rules an assistant or reviewer follows are always readable in the repository, at the commit being reviewed. The plugin holds the canonical copy and a check that compares the two. Nothing in a package points outside it.\nThe list of shared files is canonical.json; the canonical files are in plugin/assets/package/; the check is sync_check.py.",
+    "crumbs": [
+      "Changing a convention"
+    ]
+  },
+  {
+    "objectID": "evolving.html#four-ways-a-file-is-shared",
+    "href": "evolving.html#four-ways-a-file-is-shared",
+    "title": "Changing a convention",
+    "section": "Four ways a file is shared",
+    "text": "Four ways a file is shared\n\nexact: the whole file is the same in every package, once the package’s values are filled in (its name, default branch, and the values in its profile).\nblock: only a marked section is shared, using the markers the packages already have. AGENTS.md shares the section between &lt;!-- Shared development conventions: ... and &lt;!-- End of shared development conventions. --&gt;; REVIEWING.md shares the one between &lt;!-- Shared review core: ... and &lt;!-- End of the shared review core. --&gt;.\nlines: each listed line must be present in .Rbuildignore or .gitignore; other lines are the package’s own.\ntemplate: created once for a new package, then the package’s own (PACKAGE_REVIEW.md, the live-test helper).\n\nSome files apply only to some packages: Air’s files only where the profile says \"formatter\": \"air\", .claude/ only where \"assistant_files\": \"yes\".",
+    "crumbs": [
+      "Changing a convention"
+    ]
+  },
+  {
+    "objectID": "evolving.html#the-profile",
+    "href": "evolving.html#the-profile",
+    "title": "Changing a convention",
+    "section": "The profile",
+    "text": "The profile\nEach package has .github/r-package-workflow.json:\n{\n  \"release\": \"0.2.0\",\n  \"values\": {\n    \"formatter\": \"air\",\n    \"live_env\": \"CDC_LOCATOR_LIVE_TESTS\",\n    \"air_suggest_level\": \"error\",\n    \"ci_note\": \"# Offline tests only: CDC_LOCATOR_LIVE_TESTS is not set here, ...\"\n  },\n  \"adopted\": {\"PR_REVIEW.md\": \"&lt;sha256&gt;\", \"...\": \"...\"},\n  \"exceptions\": [\n    {\"path\": \".github/workflows/pr-commands.yaml\",\n     \"reason\": \"adds /render for the README and pipeline diagram\",\n     \"decision\": \"https://github.com/VagishHemmige/CDCAtlas/pull/...\",\n     \"package_hash\": \"&lt;written by --record&gt;\", \"plugin_hash\": \"&lt;written by --record&gt;\"}\n  ]\n}\n\nvalues fill the parts of shared files that differ by package. Every value and its default is listed in canonical.json; the defaults suit a new package.\nrelease and adopted record which plugin release the package last took, with a hash of the plugin’s text for each shared file or section at that release. sync_check.py PACKAGE --record PATH writes them for every file currently in sync. The release itself is recorded only when every shared file is in sync or a current exception (a file still behind counts as outstanding); until then the profile keeps the last completed release and lists the new one as partly adopted.\nexceptions are local differences the maintainer has accepted, each with its reason and where it was decided. --record pins each new exception to the two texts it approves; if the package’s copy or the plugin’s changes afterwards, the check reports “exception outdated” until the maintainer reviews it again and renews it with --record PROFILE --renew FILE. An ordinary --record never renews one. For .Rbuildignore and .gitignore, an exception lists its declined_lines instead, and --create leaves those lines out. Keep one exception entry per file: the check refuses a profile with two.\n\nUntil a package adopts the plugin, its draft profile is in this repository’s packages/ folder; --profile packages/NAME.json uses it.",
+    "crumbs": [
+      "Changing a convention"
+    ]
+  },
+  {
+    "objectID": "evolving.html#what-the-check-reports",
+    "href": "evolving.html#what-the-check-reports",
+    "title": "Changing a convention",
+    "section": "What the check reports",
+    "text": "What the check reports\nFor each shared file or section, comparing the package’s text, the plugin’s text, and the hash the package recorded when it adopted:\n\n\n\n\n\n\n\n\nStatus\nMeaning\nWhat to do\n\n\n\n\nin sync\nSame as the plugin\nNothing\n\n\nbehind\nUnchanged since adoption; the plugin has moved on\nBring the plugin’s version in\n\n\nahead\nChanged in the package; the plugin hasn’t moved\nCarry it to the plugin, or record an exception\n\n\nconflict\nBoth changed since adoption\nSettle by hand with the maintainer\n\n\ndiffers (not adopted)\nNo adoption record\nRead the file’s history in both repositories to tell which way\n\n\nexception\nA recorded local difference, unchanged since it was approved\nNothing, unless the reason no longer holds\n\n\nexception outdated, exception (not pinned)\nOne side changed since the exception was approved, or it was never pinned\nReview it again, then --record\n\n\nnot used (new packages only)\nA template the package doesn’t use (it has its own live-test guard)\nNothing\n\n\nmissing, missing lines, no shared section\nNot there\nAdd it\n\n\n\n--strict exits with an error for anything but in sync, behind, a current exception and templates, for use in a package’s CI once it has adopted. With --github too, it also fails when the ruleset can’t be read: unknown is not a pass. The statuses the gate “sets” are read from its script; whether they actually appear on a PR is checked on a real PR, not here. --github adds a read-only comparison of the review statuses the gate emits with those the default branch’s ruleset requires.",
+    "crumbs": [
+      "Changing a convention"
+    ]
+  },
+  {
+    "objectID": "evolving.html#how-a-change-travels",
+    "href": "evolving.html#how-a-change-travels",
+    "title": "Changing a convention",
+    "section": "How a change travels",
+    "text": "How a change travels\nThe packages already agreed the process (usRds #143): a change can start in any repository, and is raised as an issue in the other three. The plugin adds one step in the middle and records the result:\n\nStart anywhere. Try the change in one package, in a PR there.\nCarry it to the plugin. A PR in this repository changes the canonical file, records the reason in conventions.md, and bumps the release in canonical.json and the four manifests.\nSync each package. One PR per package brings the new release in and updates its profile’s release and adopted hashes. Link the port issues so their discussion isn’t restarted.\n\nA change to a canonical file changes every package; don’t carry one across on one package’s evidence alone without the maintainer seeing it.",
+    "crumbs": [
+      "Changing a convention"
+    ]
+  },
+  {
+    "objectID": "install.html",
+    "href": "install.html",
+    "title": "Install",
+    "section": "",
+    "text": "Written for version 0.2.0. None of these routes has been tried with this plugin yet; they are the routes that work for figure-design, which has the same layout. If one fails, please open a GitHub issue.\nInstalling the plugin gives an assistant instructions only. It adds no access to your files, repositories or accounts; what the assistant can reach is set in the app.",
+    "crumbs": [
+      "Install"
+    ]
+  },
+  {
+    "objectID": "install.html#claude-web-desktop-app-or-cowork",
+    "href": "install.html#claude-web-desktop-app-or-cowork",
+    "title": "Install",
+    "section": "Claude (web, desktop app or Cowork)",
+    "text": "Claude (web, desktop app or Cowork)\nOn a paid plan: Settings → Customize → Plugins → Add → Add marketplace → Add from a repository, enter VagishHemmige/r-package-workflow, then install R Package Workflow from the Discover tab.",
+    "crumbs": [
+      "Install"
+    ]
+  },
+  {
+    "objectID": "install.html#claude-code",
+    "href": "install.html#claude-code",
+    "title": "Install",
+    "section": "Claude Code",
+    "text": "Claude Code\nclaude plugin install r-package-workflow --marketplace VagishHemmige/r-package-workflow\nUpdate later with claude plugin update r-package-workflow@r-package-workflow.",
+    "crumbs": [
+      "Install"
+    ]
+  },
+  {
+    "objectID": "install.html#codex",
+    "href": "install.html#codex",
+    "title": "Install",
+    "section": "Codex",
+    "text": "Codex\ncodex plugin marketplace add VagishHemmige/r-package-workflow\ncodex plugin add r-package-workflow@r-package-workflow",
+    "crumbs": [
+      "Install"
+    ]
+  },
+  {
+    "objectID": "install.html#chatgpt",
+    "href": "install.html#chatgpt",
+    "title": "Install",
+    "section": "ChatGPT",
+    "text": "ChatGPT\nWith Plugin Creator (if your plan has it): in a new conversation type @, choose Plugin Creator, and ask it to create a plugin from the plugin/ folder of https://github.com/VagishHemmige/r-package-workflow.",
+    "crumbs": [
+      "Install"
+    ]
+  },
+  {
+    "objectID": "install.html#gemini-cli",
+    "href": "install.html#gemini-cli",
+    "title": "Install",
+    "section": "Gemini CLI",
+    "text": "Gemini CLI\ngit clone https://github.com/VagishHemmige/r-package-workflow\ngemini extensions install ./r-package-workflow/plugin\nOr gemini extensions link ./r-package-workflow/plugin, so git pull keeps it current.",
+    "crumbs": [
+      "Install"
+    ]
+  },
+  {
+    "objectID": "ci/waiting.html",
+    "href": "ci/waiting.html",
+    "title": "Why is my PR waiting?",
+    "section": "",
+    "text": "Written for version 0.2.0.\nFirst, what is actually required: open the repository’s Settings → Rules → Rulesets, or see Package status. A pending or failing check that isn’t required doesn’t block the merge.\nThen match what you see:\n\n\n\n\n\n\n\n\nWhat you see\nUsual reason\nWhat to do\n\n\n\n\nA review status pending after the review was posted\nThe review is of an earlier commit, its first line or marker doesn’t match exactly, or it was posted by an account without write access\nCompare the comment with the gate’s headings and markers (“The review gate”, above); re-post for the current head\n\n\nEvery review status pending after a push\nA new head needs new reviews\nWait for or request the reviews of the new head\n\n\nChecks “action_required” after /document\nIts commit was pushed with GITHUB_TOKEN, so its checks may wait for approval\nChecks tab, “Approve workflows to run”, or re-run R-CMD-check and document-check by hand on the PR branch\n\n\nNo gate run after a push, from 2 December 2026\nThe Actions event policy doesn’t allow pull_request_target for the gate\nAdd the policy; until then, statuses update when a comment arrives\n\n\nA required status that never appears\nThe ruleset requires a name no workflow sets (for example a reviewer the gate doesn’t know, or a workflow name instead of a job name)\nCorrect the ruleset\n\n\n/document refuses to run\nThe PR is closed or from a fork, or the comment was more than /document (it must be alone, or followed by a space)\nRegenerate locally with devtools::document()\n\n\nTwo PRs share a head commit and one shows the other’s review\nCommit statuses belong to the commit, not the PR (usRds #139)\nCheck those PRs by hand\n\n\n\nThe explain-ci skill gathers the evidence for a specific PR (required checks, statuses on the head, the gate’s runs) and answers from it.",
+    "crumbs": [
+      "Why is my PR waiting?"
+    ]
+  },
+  {
+    "objectID": "ci/settings.html",
+    "href": "ci/settings.html",
+    "title": "Merge requirements",
+    "section": "",
+    "text": "Written for version 0.2.0. From the plugin’s ci.md; each package’s current settings are on Package status.\nWhat runs on GitHub Actions in the packages, what blocks a merge, and why a pull request might be waiting. The shared workflows, with what starts each, what it does and what it needs, are listed in canonical.json (the ci entries).",
+    "crumbs": [
+      "Merge requirements"
+    ]
+  },
+  {
+    "objectID": "ci/settings.html#principles",
+    "href": "ci/settings.html#principles",
+    "title": "Merge requirements",
+    "section": "Principles",
+    "text": "Principles\n\nCI is offline. No shared workflow sets a package’s live-test variable, so tests needing real data or live services skip. Restricted data never reach CI. CDCLocator and CDCAtlas also have a live-tests.yaml for their public services, run by hand or by label; usRds’s and sRtr’s real-data tests are run by the maintainer only.\nChecks report; they don’t fix. document-check fails on stale documentation but never commits. test-coverage reports, never fails on a low number. Only /document commits, and only on a maintainer’s comment.\nEvery push to a PR is reviewed by the assistants that didn’t write it, through the review gate, once the ruleset requires its statuses.\nRead-only unless a job needs more, and then only that job.",
+    "crumbs": [
+      "Merge requirements"
+    ]
+  },
+  {
+    "objectID": "ci/settings.html#a-workflow-sets-a-status-the-ruleset-decides-whether-it-blocks",
+    "href": "ci/settings.html#a-workflow-sets-a-status-the-ruleset-decides-whether-it-blocks",
+    "title": "Merge requirements",
+    "section": "A workflow sets a status; the ruleset decides whether it blocks",
+    "text": "A workflow sets a status; the ruleset decides whether it blocks\nA check or status blocks a merge only if the default branch’s ruleset requires it by name. Required names are job names, not workflow names: R CMD check publishes macos-latest (release), windows-latest (release), ubuntu-latest (devel), ubuntu-latest (release) and ubuntu-latest (oldrel-1); the gate publishes ChatGPT review, Gemini review and Claude review.\nOn 30 November 2026 (read with sync_check.py --github):\n\n\n\nPackage\nStatuses its gate sets\nRequired by its ruleset\n\n\n\n\nusRds\nChatGPT, Gemini, Claude\nChatGPT, Gemini\n\n\nsRtr\nChatGPT, Gemini\nChatGPT\n\n\nCDCLocator\nChatGPT\nnone\n\n\nCDCAtlas\nChatGPT, Gemini\nnone\n\n\n\nNo package required R CMD check or document-check, so a failing check didn’t block a merge anywhere. Whether to require them is the maintainer’s choice.\nTwo rules for changing a ruleset:\n\nRequire a status only once the gate on the default branch sets it. A required status that nothing sets leaves every PR waiting forever.\nDon’t require gate-tests (review-gate-tests.yaml): its path filter means it often doesn’t start, and a required check that never starts blocks the merge.",
+    "crumbs": [
+      "Merge requirements"
+    ]
+  },
+  {
+    "objectID": "ci/settings.html#the-review-gate",
+    "href": "ci/settings.html#the-review-gate",
+    "title": "Merge requirements",
+    "section": "The review gate",
+    "text": "The review gate\nchatgpt-review-gate.yaml sets one status per assistant on each PR’s head commit. Each is pending until that assistant’s review of that exact commit is posted by an account with write access, then success. A review counts only if its first line is the assistant’s heading and one line is exactly its marker:\n\n\n\n\n\n\n\n\nAssistant\nFirst line\nMarker line\n\n\n\n\nChatGPT\nAutomated ChatGPT review (bold or a heading)\n&lt;!-- pkg-automated-review:&lt;head sha&gt;:&lt;base sha&gt; --&gt;\n\n\nGemini (Antigravity)\nAutomated review by Antigravity (Gemini)\n&lt;!-- antigravity-pr-review:&lt;owner&gt;/&lt;repo&gt;:&lt;PR&gt;:&lt;head sha&gt; --&gt;\n\n\nClaude\nAutomated review by Claude\n&lt;!-- claude-pr-review:&lt;owner&gt;/&lt;repo&gt;:&lt;PR&gt;:&lt;head sha&gt; --&gt;\n\n\n\npkg is the package name in lower case; SHAs are the full 40 characters. A line &lt;!-- pr-author: claude --&gt; (or chatgpt, gemini) on its own in the PR body exempts that assistant: its status reads “Exempt: written by …”. The workflow’s header comment is the full specification; .github/gate-tests/ tests it.",
+    "crumbs": [
+      "Merge requirements"
+    ]
+  },
+  {
+    "objectID": "ci/settings.html#githubs-pull_request_target-policy-from-2-december-2026",
+    "href": "ci/settings.html#githubs-pull_request_target-policy-from-2-december-2026",
+    "title": "Merge requirements",
+    "section": "GitHub’s pull_request_target policy (from 2 December 2026)",
+    "text": "GitHub’s pull_request_target policy (from 2 December 2026)\nFrom 2 December 2026, GitHub blocks pull_request_target workflows in public repositories unless an Actions event policy allows them (Settings &gt; Actions &gt; Policies, scoped to the workflow file). Two shared workflows use it:\n\nchatgpt-review-gate.yaml (usRds’s version; the older gates in sRtr, CDCLocator and CDCAtlas use pull_request): without the policy, pushes and PR edits start no run, and statuses update only when a comment arrives.\nformat-suggest.yaml (CDCLocator and CDCAtlas): without the policy, Air’s suggestions stop.",
+    "crumbs": [
+      "Merge requirements"
+    ]
+  },
+  {
+    "objectID": "ci/settings.html#secrets",
+    "href": "ci/settings.html#secrets",
+    "title": "Merge requirements",
+    "section": "Secrets",
+    "text": "Secrets\nWorkflows read secrets as ${{ secrets.NAME }} and never print, log or commit them. Each package’s AGENTS.md names the secrets its CI holds (for example CDCAtlas’s CENSUS_API_KEY). The shared workflows need none beyond the automatic GITHUB_TOKEN.",
+    "crumbs": [
+      "Merge requirements"
+    ]
+  },
+  {
+    "objectID": "using.html",
+    "href": "using.html",
+    "title": "Using the skills",
+    "section": "",
+    "text": "Written for version 0.2.0.\nAsk in plain words; the assistant picks the skill. Each skill reads the package’s own files first, so it follows the rules in force in that package.\n\n\n\n\n\n\n\n\nSkill\nUse it to\nFor example\n\n\n\n\ndevelop-package\nWrite or change code, tests or documentation, and open a PR reviewers can act on\n“Fix the date bug in establish_dx_date() in usRds.”\n\n\nreview-package\nReview a PR or issue with the package’s review files, posted under the reviewing assistant’s own heading and marker\n“Review CDCAtlas PR #194.”\n\n\naudit-package\nRun a commissioned whole-package review\n“I’m commissioning a full review of sRtr.”\n\n\nexplain-ci\nExplain a workflow, what blocks a merge, or why a PR is waiting\n“Why is CDCLocator PR #24 still pending?”\n\n\nmanage-conventions\nCheck a package against the shared files, prepare a sync PR, carry an improvement to the others, or set up a new package\n“Is sRtr up to date with our conventions?”\n\n\nrelease-package\nPrepare a release\n“Get usRds ready for 0.2.0.”\n\n\n\nNone of them pushes, posts, merges or changes repository settings without your say-so for that action. Settings (rulesets, Actions policies, secrets) stay yours: the skills say what to change and why.",
+    "crumbs": [
+      "Using the skills"
+    ]
+  },
+  {
+    "objectID": "ci/index.html",
+    "href": "ci/index.html",
+    "title": "CI workflows",
+    "section": "",
+    "text": "Written for version 0.2.0. Every workflow the packages share, generated from the plugin’s copies when the site is built. A workflow only blocks a merge if the package’s ruleset requires the check names it publishes; see Merge requirements and Package status for what each package actually requires.\nWorkflows that only one package runs (sRtr’s data guard, dictionary and regeneration workflows, usRds’s tools check, CDCAtlas’s data-raw check, CDCLocator’s and CDCAtlas’s live tests, and each package’s pkgdown build) are listed in that package’s own .github/workflows/.\nGenerated from the plugin’s shared workflows, release 0.2.0.",
+    "crumbs": [
+      "CI workflows"
+    ]
+  },
+  {
+    "objectID": "ci/index.html#R-CMD-checkyaml",
+    "href": "ci/index.html#R-CMD-checkyaml",
+    "title": "CI workflows",
+    "section": "R-CMD-check.yaml",
+    "text": "R-CMD-check.yaml\n\nStarts on: Push to main or master; every pull request; by hand.\nDoes: R CMD check on macOS, Windows and Ubuntu (R devel, release and oldrel-1). Offline: live tests skip.\nFails when: R CMD check gives an error or warning on any platform.\nPublishes: macos-latest (release), windows-latest (release), ubuntu-latest (devel), ubuntu-latest (release), ubuntu-latest (oldrel-1)\nPermissions: read-all\nSource: .github/workflows/R-CMD-check.yaml",
+    "crumbs": [
+      "CI workflows"
+    ]
+  },
+  {
+    "objectID": "ci/index.html#document-checkyaml",
+    "href": "ci/index.html#document-checkyaml",
+    "title": "CI workflows",
+    "section": "document-check.yaml",
+    "text": "document-check.yaml\n\nStarts on: Push to main or master; every pull request; by hand.\nDoes: Runs roxygen2 and fails if man/, NAMESPACE or DESCRIPTION differ from what is committed. Never commits.\nFails when: Generated documentation is stale. Fix with a /document comment on the PR, or devtools::document().\nPublishes: document-check\nPermissions: read-all\nSource: .github/workflows/document-check.yaml",
+    "crumbs": [
+      "CI workflows"
+    ]
+  },
+  {
+    "objectID": "ci/index.html#test-coverageyaml",
+    "href": "ci/index.html#test-coverageyaml",
+    "title": "CI workflows",
+    "section": "test-coverage.yaml",
+    "text": "test-coverage.yaml\n\nStarts on: Push to main or master; every pull request; by hand.\nDoes: Runs the tests under covr and writes a per-file coverage table to the run’s summary. Report only.\nFails when: Only if the tests error; never on a low number.\nPublishes: test-coverage\nPermissions: read-all\nSource: .github/workflows/test-coverage.yaml",
+    "crumbs": [
+      "CI workflows"
+    ]
+  },
+  {
+    "objectID": "ci/index.html#pr-commandsyaml",
+    "href": "ci/index.html#pr-commandsyaml",
+    "title": "CI workflows",
+    "section": "pr-commands.yaml",
+    "text": "pr-commands.yaml\n\nStarts on: A comment that is /document (alone, or followed by a space) on a pull request, from the repository owner or a member.\nDoes: Checks the PR is open and from this repository, then regenerates documentation with roxygen2 and pushes a commit to the PR branch.\nFails when: The PR is closed or from a fork, or roxygen2 errors. Its commit’s checks may wait (action_required) until approved or re-run.\nPublishes: none\nPermissions: contents: write (this job only)\nNeeds: Runs from the default branch’s copy, so it works only once merged there.\nSource: .github/workflows/pr-commands.yaml",
+    "crumbs": [
+      "CI workflows"
+    ]
+  },
+  {
+    "objectID": "ci/index.html#format-suggestyaml",
+    "href": "ci/index.html#format-suggestyaml",
+    "title": "CI workflows",
+    "section": "format-suggest.yaml",
+    "text": "format-suggest.yaml\n\nStarts on: Every pull request (pull_request_target).\nDoes: Runs Air on the PR’s files and posts its changes as suggestions the author can accept. Never runs the PR’s code.\nFails when: Depends on air_suggest_fail_level: CDCAtlas never fails; CDCLocator fails when Air would change something.\nPublishes: format-suggest\nPermissions: pull-requests: write\nNeeds: From 2 December 2026, a public repository needs an Actions event policy allowing pull_request_target for this file (Settings &gt; Actions &gt; Policies).\nApplies to: Only in packages whose profile sets formatter: air.\nSource: .github/workflows/format-suggest.yaml",
+    "crumbs": [
+      "CI workflows"
+    ]
+  },
+  {
+    "objectID": "ci/index.html#chatgpt-review-gateyaml",
+    "href": "ci/index.html#chatgpt-review-gateyaml",
+    "title": "CI workflows",
+    "section": "chatgpt-review-gate.yaml",
+    "text": "chatgpt-review-gate.yaml\n\nStarts on: Pull request opened, pushed, reopened, edited or marked ready (pull_request_target); a comment created, edited or deleted; by hand with a PR number.\nDoes: Sets ‘ChatGPT review’, ‘Gemini review’ and ‘Claude review’ statuses on each PR’s head commit: pending until that assistant’s review of that exact commit is posted by an account with write access, then success. The assistant named in the PR body’s pr-author line is exempt.\nFails when: Never fails; a status stays pending until its review arrives.\nPublishes: ChatGPT review, Gemini review, Claude review\nPermissions: statuses: write, pull-requests: read, issues: read\nNeeds: The three statuses as required checks in the default branch’s ruleset; otherwise nothing waits for them.\nNeeds: From 2 December 2026, a public repository needs an Actions event policy allowing pull_request_target for this file. Without it, pushes start no run, and statuses update only when a comment arrives.\nSource: .github/workflows/chatgpt-review-gate.yaml",
+    "crumbs": [
+      "CI workflows"
+    ]
+  },
+  {
+    "objectID": "ci/index.html#review-gate-testsyaml",
+    "href": "ci/index.html#review-gate-testsyaml",
+    "title": "CI workflows",
+    "section": "review-gate-tests.yaml",
+    "text": "review-gate-tests.yaml\n\nStarts on: A pull request or push that changes the gate or its tests; by hand.\nDoes: Runs the gate’s script under Node with mocked GitHub calls, then removes each safeguard in turn to check the tests catch it.\nFails when: A gate test fails, or a safeguard can be removed without a test noticing.\nPublishes: gate-tests\nPermissions: read-all\nNeeds: Don’t make it a required check: its path filter means it often doesn’t start.\nSource: .github/workflows/review-gate-tests.yaml",
+    "crumbs": [
+      "CI workflows"
+    ]
+  },
+  {
+    "objectID": "ci/index.html#dependabotyml",
+    "href": "ci/index.html#dependabotyml",
+    "title": "CI workflows",
+    "section": "dependabot.yml",
+    "text": "dependabot.yml\n\nStarts on: Monthly.\nDoes: Opens one PR updating the versions of the GitHub Actions the workflows use. Not R packages.\nFails when: Not a check.\nPublishes: none\nPermissions: n/a\nSource: .github/dependabot.yml",
+    "crumbs": [
+      "CI workflows"
+    ]
+  },
+  {
+    "objectID": "conventions.html",
+    "href": "conventions.html",
+    "title": "The conventions",
+    "section": "",
+    "text": "Written for version 0.2.0. This page is the plugin’s conventions.md, included when the site is built.\nWhat the packages that use r-package-workflow share, where each part was decided, and what each package keeps for itself. The conventions are still evolving; sharing.md says how a change made in one package reaches the others.",
+    "crumbs": [
+      "The conventions"
+    ]
+  },
+  {
+    "objectID": "conventions.html#where-the-rules-are-decided",
+    "href": "conventions.html#where-the-rules-are-decided",
+    "title": "The conventions",
+    "section": "Where the rules are decided",
+    "text": "Where the rules are decided\nThe rules themselves are decided in the packages’ own issues and pull requests, not in this plugin. The plugin holds the agreed text so it can create a new package from it and check each package against it.\n\nDevelopment conventions: usRds issue #143, decisions D1 to D9 (30 November 2026), merged into usRds’s AGENTS.md by usRds PR #144. Ported to the other three by sRtr #316, CDCAtlas #201 and CDCLocator #31.\nReview core and the PR and issue review files: usRds’s REVIEWING.md, PR_REVIEW.md and ISSUE_REVIEW.md, which gathered improvements from sRtr #314, CDCAtlas and usRds PRs #141 and #142. Ported by sRtr #315, CDCAtlas #199 and #200, CDCLocator #28 to #30.\nReview gate: usRds’s chatgpt-review-gate.yaml and its tests (usRds #141): three statuses, an author exemption, pull_request_target.\n\nThe decisions in short:\n\n\n\n\n\n\n\n\nDecision\n\n\n\n\nD1\nNEWS.md gets no separate bullet for a fix to unreleased code; correct the feature’s entry.\n\n\nD2\nReader-facing documentation (README, help, messages, articles) does not mention issue or PR numbers; NEWS and working records may.\n\n\nD3\nNew or changed code calls other packages as pkg::fun(); each package lists its namespace exceptions.\n\n\nD4\nGenerated data stays package-specific.\n\n\nD5\nAGENTS.md and the review files can become unlinked pkgdown pages; don’t call them private.\n\n\nD6\nShared: no unrelated style or formatting changes. Whether a package formats touched files stays local: Air in CDCAtlas and CDCLocator, on request in usRds and sRtr.\n\n\nD7\nCondition helpers where a package has them (sRtr); the others keep their current conditions.\n\n\nD8\nOne shared procedure for generated documentation: devtools::document() in isolation or /document on a trusted PR from the repository.\n\n\nD9\nTests before code, for bugs and new behavior.",
+    "crumbs": [
+      "The conventions"
+    ]
+  },
+  {
+    "objectID": "conventions.html#what-every-package-shares",
+    "href": "conventions.html#what-every-package-shares",
+    "title": "The conventions",
+    "section": "What every package shares",
+    "text": "What every package shares\n\nAGENTS.md: the “Shared development conventions” section, between the markers &lt;!-- Shared development conventions: ... and &lt;!-- End of shared development conventions. --&gt;, with a table just before it naming the package’s namespace exceptions, condition helpers and live-test procedure. Everything else in AGENTS.md is the package’s own.\nREVIEWING.md: the shared review core, between &lt;!-- Shared review core: ... and &lt;!-- End of the shared review core. --&gt;, then the package’s own checks.\nPR_REVIEW.md and ISSUE_REVIEW.md: identical apart from the package name.\nCI: R CMD check, document-check, test coverage, /document, Dependabot, the review gate and its tests. Lines that differ by package (what skips on CI, Air’s suggestion severity) come from the package’s profile.\nOffline CI. Tests needing real data or live services run only when the package’s live-test variable is set; CI never sets it.\nCredentials stay local. .Renviron and .env are git-ignored (new in the plugin: none of the four packages ignored them on 30 November 2026, though CDCLocator and CDCAtlas read credentials from environment variables).",
+    "crumbs": [
+      "The conventions"
+    ]
+  },
+  {
+    "objectID": "conventions.html#what-each-package-keeps-for-itself",
+    "href": "conventions.html#what-each-package-keeps-for-itself",
+    "title": "The conventions",
+    "section": "What each package keeps for itself",
+    "text": "What each package keeps for itself\nRecorded in its profile (.github/r-package-workflow.json) where the shared files need it, otherwise in its own files:\n\nHow it formats code (D6), and Air’s suggestion severity if it uses Air.\nIts live-test variable, guard and procedure (usRds and sRtr: restricted files the maintainer tests by hand; CDCLocator and CDCAtlas: public services, with a live-tests.yaml run on request).\nData regeneration (D4): the maintainer by hand in usRds, a workflow in sRtr, approval and a crosswalk check in CDCAtlas.\nIts scientific sources, data-use boundaries, package-specific review checks, whole-package review team, issue forms and extra workflows (sRtr’s data-guard, dictionary and regeneration workflows; usRds’s tools-check; CDCAtlas’s data-raw check and /render).\nWhether it has .claude/ files (only CDCAtlas so far).",
+    "crumbs": [
+      "The conventions"
+    ]
+  },
+  {
+    "objectID": "conventions.html#decisions-about-the-plugin-itself",
+    "href": "conventions.html#decisions-about-the-plugin-itself",
+    "title": "The conventions",
+    "section": "Decisions about the plugin itself",
+    "text": "Decisions about the plugin itself\n30 November 2026, by the maintainer:\n\nShared text stays inside each package, between its markers. Packages don’t point outside themselves for rules.\nCI stays as full copies in each package for now, not reusable workflows, while the approach is explored.\nThe plugin is in plugin/; six skills: develop, review, audit, CI, conventions and release.\n\nChanged in the plugin, not yet decided in the packages, so each sync PR lists them under “Decisions for review”:\n\n/document checks that the PR is open and from the repository before running its code, as CDCAtlas’s /render does. This implements D8’s “trusted PR from this repository”.\nThe /document header says that checks on its commit wait as action_required; the packages’ copies say no workflows start, which CDCAtlas PR #194 showed was not what happens.\nThe review gate’s comment cites VagishHemmige/usRds#139 in full, so the reference is right in every repository.\n.Renviron and .env in .gitignore.",
+    "crumbs": [
+      "The conventions"
+    ]
+  },
+  {
+    "objectID": "packages.html",
+    "href": "packages.html",
+    "title": "Package status",
+    "section": "",
+    "text": "Each package’s default branch compared with the plugin’s shared files, and the review statuses its gate sets compared with those its ruleset requires. “Draft profile” means the package hasn’t adopted the plugin yet, so its values come from the draft in this repository’s packages/ folder. What each status means is on Changing a convention.\nChecked 01 December 2026, 14:26 UTC against each package’s default branch, with plugin release 0.2.0. The site is rebuilt weekly and on every change to the plugin.",
+    "crumbs": [
+      "Package status"
+    ]
+  },
+  {
+    "objectID": "packages.html#usrds",
+    "href": "packages.html#usrds",
+    "title": "Package status",
+    "section": "usRds",
+    "text": "usRds\n\n\n\nFile\nStatus\n\n\n\n\n.gitignore\nmissing lines\n\n\n.github/workflows/pr-commands.yaml\ndiffers (not adopted)\n\n\n.github/workflows/chatgpt-review-gate.yaml\ndiffers (not adopted)\n\n\n.github/workflows/review-gate-tests.yaml\ndiffers (not adopted)\n\n\n\nNot required by the ruleset, so a failure doesn’t block a merge: macos-latest (release), windows-latest (release), ubuntu-latest (devel), ubuntu-latest (release), ubuntu-latest (oldrel-1), document-check.",
+    "crumbs": [
+      "Package status"
+    ]
+  },
+  {
+    "objectID": "packages.html#srtr",
+    "href": "packages.html#srtr",
+    "title": "Package status",
+    "section": "sRtr",
+    "text": "sRtr\n\n\n\nFile\nStatus\n\n\n\n\nAGENTS.md\nno shared section\n\n\nREVIEWING.md\ndiffers (not adopted)\n\n\nPR_REVIEW.md\ndiffers (not adopted)\n\n\nISSUE_REVIEW.md\ndiffers (not adopted)\n\n\n.gitignore\nmissing lines\n\n\n.github/workflows/pr-commands.yaml\ndiffers (not adopted)\n\n\n.github/workflows/chatgpt-review-gate.yaml\ndiffers (not adopted)\n\n\n.github/workflows/review-gate-tests.yaml\nmissing\n\n\n.github/gate-tests/README.md\nmissing\n\n\n.github/gate-tests/harness.mjs\nmissing\n\n\n.github/gate-tests/gate.test.mjs\nmissing\n\n\n.github/gate-tests/mutate.mjs\nmissing\n\n\n.github/gate-tests/fixtures/comments.json\nmissing\n\n\n\nMerge requirements:\n\nthe ruleset does not require ‘Gemini review’, so nothing waits for it\nthe gate does not emit ‘Claude review’\nthe ruleset does not require ‘Claude review’, so nothing waits for it\n\nNot required by the ruleset, so a failure doesn’t block a merge: macos-latest (release), windows-latest (release), ubuntu-latest (devel), ubuntu-latest (release), ubuntu-latest (oldrel-1), document-check.",
+    "crumbs": [
+      "Package status"
+    ]
+  },
+  {
+    "objectID": "packages.html#cdclocator",
+    "href": "packages.html#cdclocator",
+    "title": "Package status",
+    "section": "CDCLocator",
+    "text": "CDCLocator\n\n\n\nFile\nStatus\n\n\n\n\nAGENTS.md\nno shared section\n\n\nREVIEWING.md\nno shared section\n\n\nPR_REVIEW.md\nmissing\n\n\nISSUE_REVIEW.md\nmissing\n\n\n.Rbuildignore\nmissing lines\n\n\n.gitignore\nmissing lines\n\n\n.github/workflows/pr-commands.yaml\ndiffers (not adopted)\n\n\n.github/workflows/chatgpt-review-gate.yaml\ndiffers (not adopted)\n\n\n.github/workflows/review-gate-tests.yaml\nmissing\n\n\n.github/gate-tests/README.md\nmissing\n\n\n.github/gate-tests/harness.mjs\nmissing\n\n\n.github/gate-tests/gate.test.mjs\nmissing\n\n\n.github/gate-tests/mutate.mjs\nmissing\n\n\n.github/gate-tests/fixtures/comments.json\nmissing\n\n\n\nMerge requirements:\n\nthe ruleset does not require ‘ChatGPT review’, so nothing waits for it\nthe gate does not emit ‘Gemini review’\nthe ruleset does not require ‘Gemini review’, so nothing waits for it\nthe gate does not emit ‘Claude review’\nthe ruleset does not require ‘Claude review’, so nothing waits for it\n\nNot required by the ruleset, so a failure doesn’t block a merge: macos-latest (release), windows-latest (release), ubuntu-latest (devel), ubuntu-latest (release), ubuntu-latest (oldrel-1), document-check.",
+    "crumbs": [
+      "Package status"
+    ]
+  },
+  {
+    "objectID": "packages.html#cdcatlas",
+    "href": "packages.html#cdcatlas",
+    "title": "Package status",
+    "section": "CDCAtlas",
+    "text": "CDCAtlas\n\n\n\nFile\nStatus\n\n\n\n\nAGENTS.md\nno shared section\n\n\nREVIEWING.md\ndiffers (not adopted)\n\n\nPR_REVIEW.md\ndiffers (not adopted)\n\n\nISSUE_REVIEW.md\ndiffers (not adopted)\n\n\n.gitignore\nmissing lines\n\n\n.github/workflows/pr-commands.yaml\ndiffers (not adopted)\n\n\n.github/workflows/format-suggest.yaml\ndiffers (not adopted)\n\n\n.github/workflows/chatgpt-review-gate.yaml\ndiffers (not adopted)\n\n\n.github/workflows/review-gate-tests.yaml\nmissing\n\n\n.github/gate-tests/README.md\nmissing\n\n\n.github/gate-tests/harness.mjs\nmissing\n\n\n.github/gate-tests/gate.test.mjs\nmissing\n\n\n.github/gate-tests/mutate.mjs\nmissing\n\n\n.github/gate-tests/fixtures/comments.json\nmissing\n\n\n\nMerge requirements:\n\nthe ruleset does not require ‘ChatGPT review’, so nothing waits for it\nthe ruleset does not require ‘Gemini review’, so nothing waits for it\nthe gate does not emit ‘Claude review’\nthe ruleset does not require ‘Claude review’, so nothing waits for it\n\nNot required by the ruleset, so a failure doesn’t block a merge: macos-latest (release), windows-latest (release), ubuntu-latest (devel), ubuntu-latest (release), ubuntu-latest (oldrel-1), document-check.",
+    "crumbs": [
+      "Package status"
+    ]
+  },
+  {
+    "objectID": "index.html",
+    "href": "index.html",
+    "title": "R Package Workflow",
+    "section": "",
+    "text": "Written for version 0.2.0.\nThe conventions that usRds, sRtr, CDCLocator and CDCAtlas share, in one place: how code is written and tested, how pull requests are reviewed, which GitHub Actions run, and what actually blocks a merge. And a plugin for Claude, ChatGPT/Codex and Gemini that applies them.\nStart with Package status: each package’s shared files compared with the plugin’s, and the reviews its gate asks for compared with those its settings require. It is rebuilt every week.",
+    "crumbs": [
+      "Home"
+    ]
+  },
+  {
+    "objectID": "index.html#whats-here",
+    "href": "index.html#whats-here",
+    "title": "R Package Workflow",
+    "section": "What’s here",
+    "text": "What’s here\n\nThe conventions: what the packages share, where each rule was decided, and what each package keeps for itself.\nCI workflows: every shared workflow, what starts it, what it checks and what it needs, generated from the workflows themselves.\nWhy is my PR waiting?: the usual reasons, and what to do about each.\nChanging a convention: how a change made in one package reaches the others.",
+    "crumbs": [
+      "Home"
+    ]
+  },
+  {
+    "objectID": "index.html#how-the-conventions-are-kept",
+    "href": "index.html#how-the-conventions-are-kept",
+    "title": "R Package Workflow",
+    "section": "How the conventions are kept",
+    "text": "How the conventions are kept\nEach package keeps its own full copy of every shared file, so the rules are always readable in the repository at the commit being reviewed; nothing points outside the package. The plugin holds the canonical copy, and a check compares each package with it. The rules themselves are decided in the packages’ own issues, starting with usRds #143.\nThe plugin guides an assistant; it doesn’t decide anything. Review what it produces as you would a new collaborator’s work.",
+    "crumbs": [
+      "Home"
+    ]
+  }
+]
