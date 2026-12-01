@@ -271,6 +271,10 @@ with tempfile.TemporaryDirectory() as tmp:
     lines = gi_up.read_text().splitlines()
     expect(".Renviron" in lines and ".env" not in lines, f"in-place .gitignore wrong: {lines}")
     expect(plugin.statuses(up)[".gitignore"] == "exception", "proposed .gitignore doesn't match the report")
+    unchanged = pathlib.Path(tmp) / "unchanged"
+    plugin.run(up, "--create", str(unchanged))
+    expect(not (unchanged / ".gitignore").exists() and not (unchanged / ".Rbuildignore").exists(),
+           "--create staged an ignore file with nothing to add")
 
 if failures:
     sys.exit("sync_check.py tests failed:\n  " + "\n  ".join(failures))

@@ -70,11 +70,16 @@ def main():
         errors.append(f"plugin/assets/scripts/canonical.json has release {canonical.get('release')}, "
                       f"but the manifests say {version}; packages record this release when they adopt")
 
+    # Skills that link to shared files fall back to this release's tag on GitHub.
     for skill in sorted((PLUGIN_DIR / "skills").glob("*/SKILL.md")):
-        for tag in re.findall(r"tree/(v[0-9][^/\s]*)/plugin|--branch (v[0-9]\S*)", skill.read_text(encoding="utf-8")):
-            tag = tag[0] or tag[1]
-            if tag != f"v{version}":
-                errors.append(f"{skill.relative_to(ROOT)} points at release {tag}, but the plugin is {version}")
+        text = skill.read_text(encoding="utf-8")
+        refs = re.findall(r"r-package-workflow/tree/([^/\s]+)/plugin|--branch (\S+)", text)
+        refs = [a or b for a, b in refs]
+        if "](../../" in text and not refs:
+            errors.append(f"{skill.relative_to(ROOT)} links to shared files but gives no release to fall back to")
+        for ref in refs:
+            if ref != f"v{version}":
+                errors.append(f"{skill.relative_to(ROOT)} points at {ref}, not this release's tag v{version}")
 
     if (ROOT / "LICENSE").read_bytes() != (PLUGIN_DIR / "LICENSE").read_bytes():
         errors.append("plugin/LICENSE differs from LICENSE; installs must carry the same license")

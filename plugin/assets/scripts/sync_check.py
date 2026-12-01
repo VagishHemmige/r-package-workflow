@@ -360,8 +360,8 @@ def create(pkg_dir, vals, manifest, out_dir, new_package=False, profile=None):
             skip = declined.get(entry["path"], set())
             add = [l for l in render(open(src, encoding="utf-8").read(), vals).splitlines()
                    if l.strip() and l.strip() not in have and l.strip() not in skip]
-            if not add and os.path.isfile(base) and base == dest:
-                continue
+            if not add and os.path.isfile(base):
+                continue  # nothing to add: don't stage an unchanged file
             if text and not text.endswith("\n"):
                 text += "\n"
             os.makedirs(os.path.dirname(dest) or ".", exist_ok=True)
