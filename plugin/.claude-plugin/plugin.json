@@ -1,0 +1,19 @@
+{
+  "name": "r-package-workflow",
+  "displayName": "R Package Workflow",
+  "version": "0.2.0",
+  "description": "Create, sync, review and release R packages to one shared set of conventions: AGENTS.md, review standards, CI workflows and a three-assistant review gate.",
+  "author": {
+    "name": "Vagish Hemmige",
+    "email": "vagish.hemmige@gmail.com"
+  },
+  "license": "MIT",
+  "repository": "https://github.com/VagishHemmige/r-package-workflow",
+  "keywords": [
+    "R",
+    "R packages",
+    "CI",
+    "GitHub Actions",
+    "code review"
+  ]
+}

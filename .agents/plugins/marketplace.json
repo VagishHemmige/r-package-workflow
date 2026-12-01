@@ -1,0 +1,20 @@
+{
+  "name": "r-package-workflow",
+  "interface": {
+    "displayName": "R Package Workflow"
+  },
+  "plugins": [
+    {
+      "name": "r-package-workflow",
+      "source": {
+        "source": "local",
+        "path": "./plugin"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

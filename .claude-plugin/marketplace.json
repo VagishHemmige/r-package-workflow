@@ -1,0 +1,14 @@
+{
+  "name": "r-package-workflow",
+  "description": "R Package Workflow: shared conventions for a family of R packages.",
+  "owner": {
+    "name": "Vagish Hemmige"
+  },
+  "plugins": [
+    {
+      "name": "r-package-workflow",
+      "source": "./plugin",
+      "description": "Create, sync, review and release R packages to one shared set of conventions: AGENTS.md, review standards, CI workflows and a three-assistant review gate."
+    }
+  ]
+}

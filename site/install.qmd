@@ -1,0 +1,51 @@
+---
+title: "Install"
+---
+
+*Written for version 0.2.0. None of these routes has been tried with this
+plugin yet; they are the routes that work for
+[figure-design](https://vagishhemmige.github.io/figure-design/install.html),
+which has the same layout. If one fails, please open a
+[GitHub issue](https://github.com/VagishHemmige/r-package-workflow/issues).*
+
+Installing the plugin gives an assistant instructions only. It adds no
+access to your files, repositories or accounts; what the assistant can reach
+is set in the app.
+
+## Claude (web, desktop app or Cowork)
+
+On a paid plan: **Settings** → **Customize** → **Plugins** → **Add** →
+**Add marketplace** → **Add from a repository**, enter
+`VagishHemmige/r-package-workflow`, then install **R Package Workflow** from
+the **Discover** tab.
+
+## Claude Code
+
+```bash
+claude plugin install r-package-workflow --marketplace VagishHemmige/r-package-workflow
+```
+
+Update later with `claude plugin update r-package-workflow@r-package-workflow`.
+
+## Codex
+
+```bash
+codex plugin marketplace add VagishHemmige/r-package-workflow
+codex plugin add r-package-workflow@r-package-workflow
+```
+
+## ChatGPT
+
+With **Plugin Creator** (if your plan has it): in a new conversation type
+`@`, choose **Plugin Creator**, and ask it to create a plugin from the
+`plugin/` folder of `https://github.com/VagishHemmige/r-package-workflow`.
+
+## Gemini CLI
+
+```bash
+git clone https://github.com/VagishHemmige/r-package-workflow
+gemini extensions install ./r-package-workflow/plugin
+```
+
+Or `gemini extensions link ./r-package-workflow/plugin`, so `git pull` keeps
+it current.

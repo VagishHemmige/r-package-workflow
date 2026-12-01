@@ -1,0 +1,73 @@
+# Site about the plugin and the conventions it keeps. The source is this
+# folder; .github/workflows/publish.yml renders it and publishes it to the
+# gh-pages branch, weekly and on every change. Nothing here is installed with
+# the plugin (the plugin is the plugin/ folder).
+# Run scripts/build_data.py before rendering (the workflows do): it writes
+# _generated/, holding the CI reference from the plugin's canonical.json, the
+# plugin's reference pages, and each package's current status. Pages include
+# those files, so the site can't disagree with what the plugin ships. It is a
+# separate step, not a Quarto pre-render script, because Quarto resolves
+# includes before pre-render runs.
+# Layout and styles follow the figure-design and r-analysis-workflow sites.
+project:
+  type: website
+  output-dir: _site
+
+website:
+  title: "R Package Workflow"
+  site-url: https://vagishhemmige.github.io/r-package-workflow
+  repo-url: https://github.com/VagishHemmige/r-package-workflow
+  repo-branch: main
+  repo-subdir: site
+  repo-actions: [edit, issue]
+  page-navigation: true
+
+  sidebar:
+    style: docked
+    collapse-level: 3
+    search: true
+    contents:
+      - text: "Introduction"
+      - href: index.qmd
+        text: Home
+        icon: house
+      - href: install.qmd
+        text: Install
+        icon: book
+
+      - text: "---"
+      - text: "Guides"
+      - href: using.qmd
+        text: Using the skills
+        icon: list-check
+      - href: ci/waiting.qmd
+        text: Why is my PR waiting?
+        icon: list-check
+      - href: evolving.qmd
+        text: Changing a convention
+        icon: list-check
+
+      - text: "---"
+      - text: "Reference"
+      - href: conventions.qmd
+        text: The conventions
+        icon: file-earmark-ruled
+      - href: ci/index.qmd
+        text: CI workflows
+        icon: file-earmark-ruled
+      - href: ci/settings.qmd
+        text: Merge requirements
+        icon: file-earmark-ruled
+
+      - text: "---"
+      - text: "Evidence"
+      - href: packages.qmd
+        text: Package status
+        icon: clipboard-data
+
+format:
+  html:
+    theme: cosmo
+    css: styles.css
+    toc: true
+    page-layout: full

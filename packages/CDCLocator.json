@@ -1,0 +1,20 @@
+{
+  "values": {
+    "formatter": "air",
+    "assistant_files": "no",
+    "live_env": "CDC_LOCATOR_LIVE_TESTS",
+    "air_suggest_level": "error",
+    "air_suggest_fail_level": "error",
+    "ci_note": "# Offline tests only: CDC_LOCATOR_LIVE_TESTS is not set here, so the live\n# Locator API tests skip. They run on request in live-tests.yaml.",
+    "coverage_note": "Live Locator API tests skip here (see live-tests.yaml).",
+    "coverage_script_note": "# Live Locator API tests skip on CI, so code reached only by them shows as\n# uncovered.",
+    "coverage_summary": "Live Locator API tests skip on CI, so code reached only by them counts as uncovered.",
+    "review_gate": [
+      "ChatGPT review",
+      "Gemini review",
+      "Claude review"
+    ]
+  },
+  "adopted": {},
+  "exceptions": []
+}

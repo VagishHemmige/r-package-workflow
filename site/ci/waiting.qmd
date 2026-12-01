@@ -1,0 +1,16 @@
+---
+title: "Why is my PR waiting?"
+---
+
+*Written for version 0.2.0.*
+
+First, what is actually required: open the repository's **Settings → Rules →
+Rulesets**, or see [Package status](../packages.qmd). A pending or failing
+check that isn't required doesn't block the merge.
+
+Then match what you see:
+
+{{< include ../_generated/ref-ci-waiting.md >}}
+
+The `explain-ci` skill gathers the evidence for a specific PR (required
+checks, statuses on the head, the gate's runs) and answers from it.

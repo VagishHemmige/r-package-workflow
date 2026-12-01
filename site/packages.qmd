@@ -1,0 +1,12 @@
+---
+title: "Package status"
+---
+
+Each package's default branch compared with the plugin's shared files, and
+the review statuses its gate sets compared with those its ruleset requires.
+"Draft profile" means the package hasn't adopted the plugin yet, so its
+values come from the draft in this repository's
+[packages/](https://github.com/VagishHemmige/r-package-workflow/tree/main/packages)
+folder. What each status means is on [Changing a convention](evolving.qmd).
+
+{{< include _generated/package-status.md >}}

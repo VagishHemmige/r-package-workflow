@@ -1,0 +1,57 @@
+# Checks the plugin on every pull request and push to main:
+# - the four manifests agree on name and version, both marketplace files point
+#   at plugin/, the two LICENSE files match, and no site page claims a newer
+#   version than the plugin (.github/scripts/check_versions.py);
+# - every link resolves and stays inside plugin/, and each shared file exists
+#   once (check_links.py);
+# - sync_check.py renders the shared files for a throwaway package and finds
+#   that package in sync with them (.github/scripts/test_sync_check.py);
+# - the website renders (job "site").
+# Standard library Python only; no R is needed.
+
+on:
+  pull_request:
+  push:
+    branches: main
+
+name: Check plugin
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Check manifest names and versions
+        run: python3 .github/scripts/check_versions.py
+
+      - name: Check links and shared files
+        run: python3 check_links.py
+
+      - name: Test the sync check
+        run: python3 .github/scripts/test_sync_check.py
+
+  site:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Quarto
+        uses: quarto-dev/quarto-actions/setup@v2
+        with:
+          version: 1.12.1
+
+      # The package status page needs network and is built at publish time;
+      # this checks every other page renders.
+      - name: Generate the site's data pages
+        run: python3 site/scripts/build_data.py
+        env:
+          SKIP_PACKAGE_STATUS: "1"
+
+      - name: Render the website
+        run: quarto render site
