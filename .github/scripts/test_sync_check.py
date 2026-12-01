@@ -213,23 +213,32 @@ with tempfile.TemporaryDirectory() as tmp:
 
     # 10. Recording a newer release while a file is still behind keeps the last
     # completed release and lists the new one as partial.
+    # Versions read from the manifest, so this runs unchanged at every release.
+    cj = plugin.dir / "scripts" / "canonical.json"
+    base_rel = json.loads(cj.read_text())["release"]
+    next_rel = base_rel + "-test-next"
+
+    def set_release(rel):
+        m = json.loads(cj.read_text())
+        m["release"] = rel
+        cj.write_text(json.dumps(m, indent=2))
+
     up = make_package(tmp, "upPkg", {"values": {"formatter": "none"}})
     plugin.run(up, "--create", str(up), "--new")
     prof_up = up / ".github" / "r-package-workflow.json"
     plugin.run(up, "--record", str(prof_up))
     first = json.loads(prof_up.read_text())
-    expect(first.get("release") == "0.2.0" and "partial" not in first, f"clean adoption not recorded: {first}")
-    cj = plugin.dir / "scripts" / "canonical.json"
-    edit(cj, '"release": "0.2.0"', '"release": "0.3.0"')
-    edit(canon, "## Tests to propose", "## Tests to propose (new in 0.3.0)")
+    expect(first.get("release") == base_rel and "partial" not in first, f"clean adoption not recorded: {first}")
+    set_release(next_rel)
+    edit(canon, "## Tests to propose", "## Tests to propose (new in the next release)")
     expect(plugin.statuses(up)["PR_REVIEW.md"] == "behind", "unapplied upgrade not reported as behind")
     plugin.run(up, "--record", str(prof_up))
     rec = json.loads(prof_up.read_text())
-    expect(rec.get("release") == "0.2.0", f"unapplied upgrade recorded as adopted: {rec.get('release')}")
-    expect(rec.get("partial", {}).get("release") == "0.3.0" and "PR_REVIEW.md" in rec["partial"]["outstanding"],
+    expect(rec.get("release") == base_rel, f"unapplied upgrade recorded as adopted: {rec.get('release')}")
+    expect(rec.get("partial", {}).get("release") == next_rel and "PR_REVIEW.md" in rec["partial"]["outstanding"],
            f"unapplied upgrade not listed as partial: {rec.get('partial')}")
-    edit(canon, "## Tests to propose (new in 0.3.0)", "## Tests to propose")
-    edit(cj, '"release": "0.3.0"', '"release": "0.2.0"')
+    edit(canon, "## Tests to propose (new in the next release)", "## Tests to propose")
+    set_release(base_rel)
 
     # 11. Recording doesn't renew an outdated exception; --renew does, for the
     # named file only.
@@ -252,7 +261,7 @@ with tempfile.TemporaryDirectory() as tmp:
     plugin.run(up, "--record", str(prof_up), "--renew", ".github/workflows/pr-commands.yaml")
     expect(plugin.statuses(up)[".github/workflows/pr-commands.yaml"] == "exception", "--renew did not renew the exception")
     rec = json.loads(prof_up.read_text())
-    expect(rec.get("release") == "0.2.0" and "partial" not in rec, f"release not complete after renewal: {rec}")
+    expect(rec.get("release") == base_rel and "partial" not in rec, f"release not complete after renewal: {rec}")
     bad_renew = plugin.run(up, "--record", str(prof_up), "--renew", "NO_SUCH_FILE")
     expect(bad_renew.returncode != 0, "--renew accepted a path with no exception")
 
@@ -271,6 +280,16 @@ with tempfile.TemporaryDirectory() as tmp:
     lines = gi_up.read_text().splitlines()
     expect(".Renviron" in lines and ".env" not in lines, f"in-place .gitignore wrong: {lines}")
     expect(plugin.statuses(up)[".gitignore"] == "exception", "proposed .gitignore doesn't match the report")
+    # Two exception entries for one file are refused, by every command alike.
+    prof = json.loads(prof_up.read_text())
+    prof["exceptions"].append({"path": ".gitignore", "reason": "again", "declined_lines": [".Renviron"]})
+    prof_up.write_text(json.dumps(prof))
+    for args in ((), ("--strict",), ("--create", str(pathlib.Path(tmp) / "dup")), ("--record", str(prof_up))):
+        res = plugin.run(up, *args)
+        expect(res.returncode != 0 and "one entry per file" in res.stderr,
+               f"duplicate exception entries accepted by {args or 'report'}: {res.returncode} {res.stderr[:120]}")
+    prof["exceptions"].pop()
+    prof_up.write_text(json.dumps(prof))
     unchanged = pathlib.Path(tmp) / "unchanged"
     plugin.run(up, "--create", str(unchanged))
     expect(not (unchanged / ".gitignore").exists() and not (unchanged / ".Rbuildignore").exists(),

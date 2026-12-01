@@ -444,6 +444,11 @@ def main():
             profile = json.load(fh)
     else:
         profile = load_profile(pkg_dir, manifest)
+    paths = [e.get("path") for e in (profile or {}).get("exceptions", [])]
+    dupes = sorted({p for p in paths if paths.count(p) > 1})
+    if dupes:
+        sys.exit("The profile has more than one exception for " + ", ".join(dupes) +
+                 ". Keep one entry per file; for an ignore file, list every declined line in its one entry.")
     vals = values(pkg_dir, manifest, profile, a.owner, a.branch)
     if a.create:
         made = create(pkg_dir, vals, manifest, os.path.abspath(a.create), a.new, profile)

@@ -69,7 +69,8 @@ Each package has `.github/r-package-workflow.json`:
   reviews it again and renews it with `--record PROFILE --renew FILE`. An
   ordinary `--record` never renews one. For `.Rbuildignore` and `.gitignore`,
   an exception lists its `declined_lines` instead, and `--create` leaves
-  those lines out.
+  those lines out. Keep one exception entry per file: the check refuses a
+  profile with two.
 
 Until a package adopts the plugin, its draft profile is in this repository's
 `packages/` folder; `--profile packages/NAME.json` uses it.
